@@ -1,0 +1,2112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unity | Historial de Inventarios, Rotación y Pedido (Unitas Norte)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .tab-active { border-bottom: 2px solid #165B33; color: #141E1B; font-weight: 600; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+  <header class="bg-white/95 backdrop-blur border-b border-stone-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <img src="data:image/png;base64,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" alt="Farmacia Unitas Norte C.A." class="h-9 w-auto object-contain block shrink-0" />
+        <span class="h-4 w-px bg-stone-200 hidden md:inline-block"></span>
+        <span class="text-xs font-medium text-stone-500 tracking-wide hidden md:inline-block">Unity · Inventario y Pedido</span>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="btnCloudStatus"
+          onclick="openCloudModal()"
+          class="text-xs font-medium text-[#141E1B] hover:text-[#165B33] bg-stone-50 hover:bg-emerald-50/60 border border-stone-200 px-3 py-1.5 rounded-full transition flex items-center gap-1.5"
+        >
+          <span id="cloudDot" class="w-1.5 h-1.5 rounded-full bg-stone-400"></span>
+          <span id="cloudStatusText">Nube</span>
+        </button>
+        <button
+          id="btnSyncNow"
+          onclick="pullFromCloud(true)"
+          class="hidden text-xs font-medium text-[#165B33] hover:bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-full transition"
+          title="Sincronizar ahora"
+        >
+          Sync
+        </button>
+        <button
+          onclick="clearAllData()"
+          class="text-xs font-medium text-stone-400 hover:text-rose-600 px-2 py-1.5 transition"
+          title="Limpiar datos"
+        >
+          Limpiar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Modal Trazabilidad por Producto (Cuándo llegó y cuándo se acabó) -->
+  <div id="productHistoryModal" class="fixed inset-0 bg-[#141E1B]/50 z-50 hidden flex items-center justify-center p-4" onclick="if(event.target===this) closeProductHistoryModal()">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex items-start justify-between border-b border-slate-100 pb-3 gap-3">
+        <div class="min-w-0">
+          <span id="phModalCode" class="font-mono text-[11px] px-2 py-0.5 rounded bg-stone-100 text-stone-600"></span>
+          <h2 id="phModalTitle" class="text-sm sm:text-base font-bold text-[#141E1B] mt-1 leading-snug"></h2>
+        </div>
+        <button onclick="closeProductHistoryModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold leading-none px-1">&times;</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3">
+          <div class="text-[11px] font-semibold text-[#165B33] uppercase">Última Llegada</div>
+          <div id="phModalArrivalDate" class="text-sm font-bold text-[#141E1B] mt-0.5">—</div>
+          <div id="phModalArrivalDetail" class="text-[11px] text-stone-600 mt-0.5">—</div>
+        </div>
+        <div class="bg-rose-50/70 border border-rose-200 rounded-xl p-3">
+          <div class="text-[11px] font-semibold text-rose-700 uppercase">Cuándo se Acabó</div>
+          <div id="phModalDepletedDate" class="text-sm font-bold text-rose-800 mt-0.5">—</div>
+          <div id="phModalDepletedDetail" class="text-[11px] text-stone-600 mt-0.5">—</div>
+        </div>
+      </div>
+
+      <div class="overflow-y-auto flex-1 border border-stone-200 rounded-xl">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="bg-stone-50 sticky top-0 border-b border-stone-200 text-[11px] uppercase text-stone-500">
+            <tr>
+              <th class="py-2 px-3">Corte / Fecha</th>
+              <th class="py-2 px-3 text-right">Existencia</th>
+              <th class="py-2 px-3 text-right">Movimiento</th>
+              <th class="py-2 px-3">Estado</th>
+            </tr>
+          </thead>
+          <tbody id="phModalTimeline" class="divide-y divide-stone-100"></tbody>
+        </table>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button type="button" onclick="searchAlternativesFromModal()" class="text-xs px-3 py-2 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[#165B33] font-semibold">
+          Buscar otras marcas
+        </button>
+        <button onclick="closeProductHistoryModal()" class="text-xs px-4 py-2 rounded-lg bg-[#165B33] hover:bg-[#0F4526] text-white font-semibold">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Configuración Sincronización Automática (GitHub Gist) -->
+  <div id="cloudModal" class="fixed inset-0 bg-[#141E1B]/50 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h2 class="text-base font-bold text-[#141E1B]">Sincronización Automática en la Nube</h2>
+        <button onclick="closeCloudModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Conecta tu <strong>GitHub Gist privado</strong> para que todo lo que cargues en la computadora (PDFs o fallas) aparezca automáticamente en tu teléfono y viceversa.
+      </p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">1. GitHub Personal Access Token (permiso: gist)</label>
+          <input id="inputGhToken" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-[#165B33] focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">2. ID del Gist (déjalo vacío en el 1er dispositivo para crearlo)</label>
+          <input id="inputGistId" type="text" placeholder="Ej: a1b2c3d4e5f6g7h8i9j0" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-[#165B33] focus:outline-none" />
+        </div>
+      </div>
+      <div id="cloudModalMsg" class="text-xs text-[#165B33] hidden bg-emerald-50 p-2.5 rounded-lg border border-emerald-200"></div>
+      <div class="flex items-center justify-between pt-2">
+        <button onclick="disconnectCloud()" class="text-xs text-rose-600 hover:underline">Desconectar nube</button>
+        <div class="flex gap-2">
+          <button onclick="closeCloudModal()" class="text-xs px-3 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">Cancelar</button>
+          <button onclick="saveCloudConfig()" class="text-xs px-4 py-2 rounded-lg bg-[#165B33] hover:bg-[#0F4526] text-white font-semibold">Conectar y Sincronizar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+<input id="commandInput" type="text" class="hidden" aria-hidden="true" />
+
+    <!-- Acciones limpias: PDFs de Inventario y Hoja de Fallas -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <label class="group bg-white hover:bg-emerald-50/30 border border-stone-200 hover:border-[#2E7D46] rounded-xl p-4 cursor-pointer transition flex items-center justify-between gap-4">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-[#165B33]"></span>
+            <span class="text-xs font-semibold text-[#141E1B]">PDFs de Inventario (StarSys)</span>
+          </div>
+          <p class="text-xs text-stone-500 mt-1 truncate">Sube uno o varios cortes para calcular rotación y demanda real.</p>
+        </div>
+        <span id="badgeHistorial" class="text-xs font-semibold text-[#165B33] bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full shrink-0">0 cortes</span>
+        <input type="file" accept="application/pdf" multiple class="hidden" onchange="handleMultiplePdfUpload(event)" />
+      </label>
+
+      <label class="group bg-white hover:bg-emerald-50/20 border border-stone-200 hover:border-[#4E9A51] rounded-xl p-4 cursor-pointer transition flex items-center justify-between gap-4">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-[#4E9A51]"></span>
+            <span class="text-xs font-semibold text-[#141E1B]">Foto Hoja de Fallas</span>
+          </div>
+          <p class="text-xs text-stone-500 mt-1 truncate">Captura o sube fallas de mostrador para cruzar con stock.</p>
+        </div>
+        <span id="badgeFallas" class="text-xs font-semibold text-[#165B33] bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full shrink-0">0 fallas</span>
+        <input type="file" accept="image/*" class="hidden" onchange="handleFallasPhoto(event)" />
+      </label>
+    </section>
+
+    <!-- Selector de Rango de Fechas (Desde - Hasta) y Cortes + Resumen -->
+    <section class="bg-white border border-stone-200 rounded-xl px-4 py-3 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-1.5">
+            <label for="fechaDesde" class="text-xs font-semibold text-[#141E1B]">Desde (Fecha):</label>
+            <input type="date" id="fechaDesde" onchange="onDateRangeChange()" class="text-xs border border-stone-200 rounded-lg px-2 py-1.5 bg-stone-50 font-medium text-[#141E1B] focus:outline-none focus:border-[#165B33]" />
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label for="fechaHasta" class="text-xs font-semibold text-[#141E1B]">Hasta (Fecha):</label>
+            <input type="date" id="fechaHasta" onchange="onDateRangeChange()" class="text-xs border border-stone-200 rounded-lg px-2 py-1.5 bg-stone-50 font-medium text-[#141E1B] focus:outline-none focus:border-[#165B33]" />
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="setQuickDateRange(7)" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-[#165B33] border border-emerald-200 hover:bg-emerald-100 transition">1 semana</button>
+            <button type="button" onclick="setQuickDateRange(30)" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-[#165B33] border border-emerald-200 hover:bg-emerald-100 transition">1 mes</button>
+            <button type="button" onclick="clearDateRange()" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-stone-100 text-stone-600 border border-stone-200 hover:bg-stone-200 transition">Todos los cortes</button>
+          </div>
+        </div>
+        <div id="rangoResumen" class="text-xs text-stone-500">
+          Carga al menos 1 PDF de inventario para comenzar.
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-4 pt-2 border-t border-stone-100">
+        <span class="text-[11px] font-medium text-stone-400">Cortes en el periodo:</span>
+        <div class="flex items-center gap-2">
+          <label for="selectCorteBase" class="text-xs font-medium text-stone-500">Corte Inicial:</label>
+          <select id="selectCorteBase" onchange="currentPages = { ventas: 1, criticos: 1, pedido: 1 }; renderAll()" class="text-xs border border-stone-200 rounded-lg px-2.5 py-1.5 bg-stone-50 font-medium text-[#141E1B] focus:outline-none focus:border-[#165B33]"></select>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="selectCorteActual" class="text-xs font-medium text-stone-500">Corte Final:</label>
+          <select id="selectCorteActual" onchange="currentPages = { ventas: 1, criticos: 1, pedido: 1 }; renderAll()" class="text-xs border border-stone-200 rounded-lg px-2.5 py-1.5 bg-stone-50 font-medium text-[#141E1B] focus:outline-none focus:border-[#165B33]"></select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Métricas esenciales -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="bg-white border border-stone-200 rounded-xl px-4 py-3">
+        <p class="text-[11px] font-medium text-stone-400">Vendidas</p>
+        <p id="kpiVendidas" class="text-xl font-bold text-[#141E1B] mt-0.5">0</p>
+      </div>
+      <div class="bg-white border border-stone-200 rounded-xl px-4 py-3">
+        <p class="text-[11px] font-medium text-stone-400">Líder en Salidas</p>
+        <p id="kpiTop" class="text-xs font-semibold text-[#165B33] mt-1.5 truncate">—</p>
+      </div>
+      <div class="bg-white border border-stone-200 rounded-xl px-4 py-3">
+        <p class="text-[11px] font-medium text-stone-400">En Cero (0)</p>
+        <p id="kpiCriticos" class="text-xl font-bold text-rose-600 mt-0.5">0</p>
+      </div>
+      <div class="bg-white border border-stone-200 rounded-xl px-4 py-3">
+        <p class="text-[11px] font-medium text-stone-400">Fallas</p>
+        <p id="kpiFallas" class="text-xl font-bold text-[#2E7D46] mt-0.5">0</p>
+      </div>
+    </section>
+
+    <!-- Pestañas -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="border-b border-slate-200 px-4 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60">
+        <nav class="flex gap-5 overflow-x-auto">
+          <button id="tab-ventas" onclick="switchTab('ventas')" class="py-3.5 text-sm tab-active whitespace-nowrap">
+            1. Más Vendidos
+          </button>
+          <button id="tab-criticos" onclick="switchTab('criticos')" class="py-3.5 text-sm text-slate-500 hover:text-slate-800 whitespace-nowrap flex items-center gap-1.5">
+            <span>2. Alarma En Cero (0)</span>
+            <span id="ceroCountBadge" class="bg-rose-100 text-rose-700 text-[11px] px-2 py-0.5 rounded-full font-semibold">0</span>
+          </button>
+          <button id="tab-fallas" onclick="switchTab('fallas')" class="py-3.5 text-sm text-slate-500 hover:text-slate-800 whitespace-nowrap">
+            3. Hoja de Fallas
+          </button>
+          <button id="tab-pedido" onclick="switchTab('pedido')" class="py-3.5 text-sm text-slate-500 hover:text-slate-800 whitespace-nowrap flex items-center gap-1.5">
+            <span>4. Pedido Inteligente</span>
+            <span id="pedidoCountBadge" class="bg-[#165B33] text-white text-[11px] px-2 py-0.5 rounded-full">0</span>
+          </button>
+          <button id="tab-historial" onclick="switchTab('historial')" class="py-3.5 text-sm text-slate-500 hover:text-slate-800 whitespace-nowrap flex items-center gap-1.5">
+            <span>5. Historial PDFs</span>
+            <span id="histCountBadge" class="bg-slate-200 text-slate-700 text-[11px] px-2 py-0.5 rounded-full">0</span>
+          </button>
+
+        </nav>
+
+        <div class="py-2 flex flex-wrap items-center gap-2">
+          <select id="categoryFilter" onchange="currentPages = { ventas: 1, criticos: 1, pedido: 1 }; renderAll()" class="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white font-medium text-[#141E1B] focus:outline-none focus:ring-2 focus:ring-[#165B33]">
+            <option value="ALL">Todas las categorías</option>
+            <option value="Medicinas">Medicinas</option>
+            <option value="Insumos Médicos">Insumos Médicos</option>
+            <option value="Ampollas">Ampollas</option>
+          </select>
+          <select id="pageSizeSelect" onchange="changePageSize(this.value)" class="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white font-medium text-[#141E1B] focus:outline-none focus:ring-2 focus:ring-[#165B33]" title="Filas por página">
+            <option value="25" selected>25 / pág.</option>
+            <option value="50">50 / pág.</option>
+            <option value="100">100 / pág.</option>
+          </select>
+          <input
+            id="searchInput"
+            type="text"
+            oninput="currentPages = { ventas: 1, criticos: 1, pedido: 1 }; renderAll()"
+            placeholder="Buscar producto o código..."
+            class="text-xs border border-slate-200 rounded-lg px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-[#165B33]"
+          />
+        </div>
+      </div>
+
+      <!-- 1. Más Vendidos -->
+      <div id="panel-ventas" class="p-4">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase text-slate-400">
+                <th class="py-2.5 px-3">#</th>
+                <th class="py-2.5 px-3">Código</th>
+                <th class="py-2.5 px-3 sticky left-0 bg-white z-10">Descripción</th>
+                <th class="py-2.5 px-3 text-right">Stock Inicial</th>
+                <th class="py-2.5 px-3 text-right">Stock Final</th>
+                <th class="py-2.5 px-3 text-right">Vendidos (Rango)</th>
+                <th class="py-2.5 px-3 text-right">Demanda / Corte</th>
+                <th class="py-2.5 px-3 text-right">Precio $</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyVentas" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="paginationVentas"></div>
+      </div>
+
+      <!-- 2. Alarma En Cero -->
+      <div id="panel-criticos" class="p-4 hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase text-slate-400">
+                <th class="py-2.5 px-3">Código</th>
+                <th class="py-2.5 px-3 sticky left-0 bg-white z-10">Descripción</th>
+                <th class="py-2.5 px-3 text-right">Stock Inicial</th>
+                <th class="py-2.5 px-3 text-right">Existencia Final</th>
+                <th class="py-2.5 px-3 text-right">Total Salidas Hist.</th>
+                <th class="py-2.5 px-3 text-right">Demanda / Corte</th>
+                <th class="py-2.5 px-3">Alarma</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyCriticos" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="paginationCriticos"></div>
+      </div>
+
+      <!-- 3. Hoja de Fallas -->
+      <div id="panel-fallas" class="p-4 hidden space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-3">
+            <h3 class="text-xs font-semibold uppercase text-slate-500">Foto de Hoja de Fallas</h3>
+            <div id="fallasPreviewBox" class="h-44 bg-white border border-dashed border-slate-300 rounded-lg flex items-center justify-center overflow-hidden text-xs text-slate-400">
+              Sube o toma una foto en el panel superior
+            </div>
+            <div id="ocrProgressWrap" class="hidden space-y-1">
+              <div class="flex justify-between text-xs text-slate-600">
+                <span>Leyendo foto...</span>
+                <span id="ocrPct">0%</span>
+              </div>
+              <div class="w-full bg-slate-200 rounded-full h-1.5">
+                <div id="ocrBar" class="bg-emerald-500 h-1.5 rounded-full" style="width: 0%"></div>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <input id="manualFallaName" type="text" placeholder="Producto de la hoja..." class="flex-1 text-xs border border-slate-300 rounded-lg px-2.5 py-1.5" />
+              <input id="manualFallaQty" type="number" min="1" value="1" class="w-16 text-xs border border-slate-300 rounded-lg px-2 py-1.5 text-center" />
+              <button onclick="addManualFalla()" class="bg-[#165B33] hover:bg-[#0F4526] text-white text-xs font-medium px-3 py-1.5 rounded-lg">
+                + Añadir
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-2 overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs uppercase text-slate-400">
+                  <th class="py-2 px-3">Falla Anotada</th>
+                  <th class="py-2 px-3 text-center">Cant.</th>
+                  <th class="py-2 px-3">Comparación con Inventario</th>
+                  <th class="py-2 px-3 text-right">Exist. PDF</th>
+                  <th class="py-2 px-3 text-right">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyFallas" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Pedido Inteligente -->
+      <div id="panel-pedido" class="p-4 hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-emerald-50/70 border border-emerald-200 rounded-lg p-3.5">
+          <div>
+            <h3 class="text-sm font-bold text-[#141E1B]">Pedido Inteligente Respaldado por la Demanda Real</h3>
+            <p class="text-xs text-[#165B33] mt-0.5">
+              Cada cantidad sugerida está respaldada por la demanda observada en los PDFs (promedio de salidas por corte, picos máximos de venta y frecuencia de rotación) y las fallas de mostrador.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-1.5 bg-white border border-emerald-200 rounded-lg px-2.5 py-1.5">
+              <label for="coverageFactor" class="text-[11px] font-semibold text-[#141E1B]">Cobertura de Demanda:</label>
+              <select id="coverageFactor" onchange="recalculateSuggestedPedido()" class="text-xs font-semibold text-[#165B33] bg-transparent focus:outline-none">
+                <option value="1">1 ciclo de demanda (1x)</option>
+                <option value="1.5">1.5 ciclos de demanda (1.5x)</option>
+                <option value="2" selected>2 ciclos de demanda (2x)</option>
+                <option value="3">3 ciclos de demanda (3x)</option>
+              </select>
+            </div>
+            <label class="flex items-center gap-1.5 text-xs font-medium text-[#141E1B] bg-white border border-emerald-200 rounded-lg px-2.5 py-1.5 cursor-pointer">
+              <input id="onlyWithDemand" type="checkbox" checked onchange="recalculateSuggestedPedido()" class="rounded text-[#165B33] focus:ring-[#165B33]" />
+              <span>Exigir respaldo de demanda real (ventas/fallas)</span>
+            </label>
+            <button onclick="copyPedidoText()" class="bg-white border border-emerald-300 hover:bg-emerald-100 text-[#141E1B] text-xs font-semibold px-3 py-2 rounded-lg">
+              Copiar Pedido
+            </button>
+            <button onclick="exportPedidoCSV()" class="bg-[#165B33] hover:bg-[#0F4526] text-white text-xs font-semibold px-3 py-2 rounded-lg">
+              Exportar CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase text-slate-400">
+                <th class="py-2.5 px-3">Código</th>
+                <th class="py-2.5 px-3">Producto</th>
+                <th class="py-2.5 px-3">Nivel de Demanda</th>
+                <th class="py-2.5 px-3 text-right">Exist. Actual</th>
+                <th class="py-2.5 px-3 text-right">Demanda / Corte</th>
+                <th class="py-2.5 px-3 text-right">Pico Máx.</th>
+                <th class="py-2.5 px-3">Respaldo de Demanda (PDFs / Fallas)</th>
+                <th class="py-2.5 px-3 text-center">A Pedir</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyPedido" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="paginationPedido"></div>
+      </div>
+
+      <!-- 5. Historial PDFs -->
+      <div id="panel-historial" class="p-4 hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase text-slate-400">
+                <th class="py-2.5 px-3">Fecha Reporte</th>
+                <th class="py-2.5 px-3">Archivo PDF</th>
+                <th class="py-2.5 px-3 text-right">Productos</th>
+                <th class="py-2.5 px-3 text-right">En Cero (0)</th>
+                <th class="py-2.5 px-3 text-right">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyHistorial" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const STORAGE_KEY = 'unity_unitas_historial_v2';
+    const CLOUD_CFG_KEY = 'unity_unitas_cloud_cfg_v1';
+    const GIST_FILENAME = 'unity_unitas_sync.json';
+
+    function loadInitialState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            updatedAt: parsed.updatedAt || 0,
+            snapshots: Array.isArray(parsed.snapshots) ? parsed.snapshots : [],
+            fallas: Array.isArray(parsed.fallas) ? parsed.fallas : []
+          };
+        }
+      } catch (e) {}
+      return { updatedAt: 0, snapshots: [], fallas: [] };
+    }
+
+    function loadCloudConfig() {
+      try {
+        const raw = localStorage.getItem(CLOUD_CFG_KEY);
+        return raw ? JSON.parse(raw) : { token: '', gistId: '' };
+      } catch (e) {
+        return { token: '', gistId: '' };
+      }
+    }
+
+    let state = loadInitialState();
+    let cloudCfg = loadCloudConfig();
+    let customPedidoQty = {};
+    let isSyncing = false;
+    let pageSize = 25;
+    let currentPages = { ventas: 1, criticos: 1, pedido: 1 };
+
+    function changePageSize(newSize) {
+      pageSize = parseInt(newSize, 10) || 25;
+      currentPages = { ventas: 1, criticos: 1, pedido: 1 };
+      renderAll();
+    }
+
+    function goToPage(tabName, pageNum, totalPages) {
+      const clamped = Math.max(1, Math.min(totalPages || 1, pageNum));
+      currentPages[tabName] = clamped;
+      renderAll();
+    }
+
+    function renderPaginationBar(tabName, totalItems) {
+      const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+      if (currentPages[tabName] > totalPages) {
+        currentPages[tabName] = totalPages;
+      }
+      const page = currentPages[tabName];
+      const startIdx = totalItems === 0 ? 0 : (page - 1) * pageSize + 1;
+      const endIdx = Math.min(totalItems, page * pageSize);
+
+      if (totalItems === 0) return '';
+
+      return `
+        <div class="mt-3 pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600">
+          <div>
+            Mostrando <strong>${startIdx}–${endIdx}</strong> de <strong>${totalItems}</strong> productos · Página <strong>${page}</strong> de <strong>${totalPages}</strong>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              onclick="goToPage('${tabName}', 1, ${totalPages})"
+              ${page <= 1 ? 'disabled' : ''}
+              class="px-2 py-1 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 disabled:opacity-40 disabled:pointer-events-none font-medium"
+            >«</button>
+            <button
+              type="button"
+              onclick="goToPage('${tabName}', ${page - 1}, ${totalPages})"
+              ${page <= 1 ? 'disabled' : ''}
+              class="px-2.5 py-1 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 disabled:opacity-40 disabled:pointer-events-none font-medium"
+            >Anterior</button>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-[#165B33] border border-emerald-200 font-semibold">${page} / ${totalPages}</span>
+            <button
+              type="button"
+              onclick="goToPage('${tabName}', ${page + 1}, ${totalPages})"
+              ${page >= totalPages ? 'disabled' : ''}
+              class="px-2.5 py-1 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 disabled:opacity-40 disabled:pointer-events-none font-medium"
+            >Siguiente</button>
+            <button
+              type="button"
+              onclick="goToPage('${tabName}', ${totalPages}, ${totalPages})"
+              ${page >= totalPages ? 'disabled' : ''}
+              class="px-2 py-1 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 disabled:opacity-40 disabled:pointer-events-none font-medium"
+            >»</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateCloudBadge(status, text) {
+      const dot = document.getElementById('cloudDot');
+      const label = document.getElementById('cloudStatusText');
+      const syncBtn = document.getElementById('btnSyncNow');
+
+      if (!cloudCfg.token || !cloudCfg.gistId) {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        label.textContent = 'Nube: Conectar';
+        syncBtn.classList.add('hidden');
+        return;
+      }
+
+      syncBtn.classList.remove('hidden');
+      if (status === 'syncing') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+        label.textContent = text || 'Sincronizando...';
+      } else if (status === 'error') {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        label.textContent = text || 'Error de red';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        label.textContent = text || 'Nube: Sincronizado';
+      }
+    }
+
+    function openCloudModal() {
+      document.getElementById('inputGhToken').value = cloudCfg.token || '';
+      document.getElementById('inputGistId').value = cloudCfg.gistId || '';
+      document.getElementById('cloudModalMsg').classList.add('hidden');
+      document.getElementById('cloudModal').classList.remove('hidden');
+    }
+
+    function closeCloudModal() {
+      document.getElementById('cloudModal').classList.add('hidden');
+    }
+
+    function disconnectCloud() {
+      cloudCfg = { token: '', gistId: '' };
+      localStorage.removeItem(CLOUD_CFG_KEY);
+
+    updateCloudBadge();
+      closeCloudModal();
+    }
+
+    async function saveCloudConfig() {
+      const token = document.getElementById('inputGhToken').value.trim();
+      let gistId = document.getElementById('inputGistId').value.trim();
+      const msgBox = document.getElementById('cloudModalMsg');
+
+      if (!token) {
+        alert('Ingresa tu GitHub Personal Access Token con permiso "gist".');
+        return;
+      }
+
+      msgBox.textContent = 'Conectando con GitHub Gist...';
+      msgBox.classList.remove('hidden');
+
+      try {
+        if (!gistId) {
+          const res = await fetch('https://api.github.com/gists', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Accept': 'application/vnd.github+json',
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              description: 'Unity Farmacia Unitas Norte - Sincronización Automática',
+              public: false,
+              files: {
+                [GIST_FILENAME]: {
+                  content: JSON.stringify(state)
+                }
+              }
+            })
+          });
+          if (!res.ok) throw new Error('Token inválido o sin permiso gist.');
+          const created = await res.json();
+          gistId = created.id;
+          document.getElementById('inputGistId').value = gistId;
+        }
+
+        cloudCfg = { token, gistId };
+        localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg));
+        await pullFromCloud(true);
+
+        msgBox.innerHTML = `¡Conectado! Tu <strong>ID del Gist</strong> es:<br><code class="font-mono font-bold select-all">${gistId}</code><br>Pega este mismo ID y token en tu otro dispositivo.`;
+        updateCloudBadge('ok', 'Nube: Sincronizado');
+      } catch (err) {
+        msgBox.textContent = 'Error: ' + err.message;
+        updateCloudBadge('error', 'Error nube');
+      }
+    }
+
+    async function pushToCloud() {
+      if (!cloudCfg.token || !cloudCfg.gistId || isSyncing) return;
+      isSyncing = true;
+      updateCloudBadge('syncing', 'Subiendo...');
+      try {
+        const res = await fetch(`https://api.github.com/gists/${cloudCfg.gistId}`, {
+          method: 'PATCH',
+          headers: {
+            'Authorization': `Bearer ${cloudCfg.token}`,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            files: {
+              [GIST_FILENAME]: {
+                content: JSON.stringify(state)
+              }
+            }
+          })
+        });
+        if (!res.ok) throw new Error('No se pudo subir');
+        updateCloudBadge('ok', 'Nube: Sincronizado');
+      } catch (err) {
+        updateCloudBadge('error', 'Error al subir');
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    async function pullFromCloud(forceMerge = false) {
+      if (!cloudCfg.token || !cloudCfg.gistId || isSyncing) return;
+      isSyncing = true;
+      updateCloudBadge('syncing', 'Actualizando...');
+      try {
+        const res = await fetch(`https://api.github.com/gists/${cloudCfg.gistId}?t=${Date.now()}`, {
+          headers: {
+            'Authorization': `Bearer ${cloudCfg.token}`,
+            'Accept': 'application/vnd.github+json'
+          }
+        });
+        if (!res.ok) throw new Error('No se pudo leer Gist');
+        const gist = await res.json();
+        const fileObj = gist.files && gist.files[GIST_FILENAME];
+        if (fileObj && fileObj.content) {
+          const remote = JSON.parse(fileObj.content);
+          if (forceMerge || (remote.updatedAt && remote.updatedAt > state.updatedAt)) {
+            const mergedMap = new Map();
+            state.snapshots.forEach(s => mergedMap.set(`${s.isoDate}_${s.fileName}`, s));
+            (remote.snapshots || []).forEach(s => mergedMap.set(`${s.isoDate}_${s.fileName}`, s));
+            state.snapshots = Array.from(mergedMap.values()).sort((a, b) => a.isoDate.localeCompare(b.isoDate));
+
+            if (remote.updatedAt >= state.updatedAt && Array.isArray(remote.fallas)) {
+              state.fallas = remote.fallas;
+            }
+            state.updatedAt = Math.max(state.updatedAt, remote.updatedAt || Date.now());
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            syncDateSelectors(true);
+            renderAll();
+          }
+        }
+        updateCloudBadge('ok', 'Nube: Sincronizado');
+      } catch (err) {
+        updateCloudBadge('error', 'Sin conexión');
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    async function saveStateAndSync() {
+      state.updatedAt = Date.now();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      await pushToCloud();
+    }
+
+    document.getElementById('commandInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') executeCommand();
+    });
+
+    function executeCommand() {
+      const cmd = document.getElementById('commandInput').value.trim().toLowerCase();
+      if (cmd.includes('pedido')) switchTab('pedido');
+      else if (cmd.includes('falla')) switchTab('fallas');
+      else if (cmd.includes('hist')) switchTab('historial');
+      else if (cmd.includes('cero') || cmd.includes('agot') || cmd.includes('alarm')) switchTab('criticos');
+      else if (cmd.includes('vend')) switchTab('ventas');
+      document.getElementById('commandInput').value = '';
+    }
+
+    function switchTab(tab) {
+      ['ventas', 'criticos', 'fallas', 'pedido', 'historial'].forEach(t => {
+        document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.classList.toggle('tab-active', t === tab);
+        btn.classList.toggle('text-slate-500', t !== tab);
+      });
+    }
+
+    function extractReportDate(text, fallbackFileName) {
+      const months = {
+        enero: '01', febrero: '02', marzo: '03', abril: '04', mayo: '05', junio: '06',
+        julio: '07', agosto: '08', septiembre: '09', setiembre: '09', octubre: '10',
+        noviembre: '11', diciembre: '12'
+      };
+      const spanishMatch = text.match(/(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\s+de\s+(\d{4})/i);
+      if (spanishMatch) {
+        const dd = spanishMatch[1].padStart(2, '0');
+        const mm = months[spanishMatch[2].toLowerCase()];
+        const yyyy = spanishMatch[3];
+        return {
+          isoDate: `${yyyy}-${mm}-${dd}`,
+          label: `${dd}/${mm}/${yyyy}`
+        };
+      }
+
+      const fileDigits = (fallbackFileName || '').match(/(\d{2})(\d{2})(\d{2})/);
+      if (fileDigits) {
+        const dd = fileDigits[1];
+        const mm = fileDigits[2];
+        const yyyy = `20${fileDigits[3]}`;
+        return {
+          isoDate: `${yyyy}-${mm}-${dd}`,
+          label: `${dd}/${mm}/${yyyy}`
+        };
+      }
+
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear();
+      return {
+        isoDate: `${yyyy}-${mm}-${dd}T${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`,
+        label: `${dd}/${mm}/${yyyy}`
+      };
+    }
+
+    function parseStarSysInventory(text) {
+      const items = [];
+      const seenKeys = new Set();
+      const rawLines = text.split('\n').map(l => l.trim()).filter(Boolean);
+
+      for (const line of rawLines) {
+        if (/^(starsys|rif\.|viernes|sábado|domingo|lunes|martes|miércoles|jueves|farmacia unitas|listado general|codigo\s*\|?descripci[oó]n|existencia|actual|precio|cop|\$|página \d+ de \d+)/i.test(line)) {
+          continue;
+        }
+
+        // Caso A: Línea ordenada por coordenada X de izquierda a derecha:
+        // [Codigo] [Descripcion] [Existencia (ej. 1,00)] [Precio Cop (ej. 60.173,20)] [Precio $ (ej. 17,70)]
+        const leftToRightMatch = line.match(/^([A-Z0-9]{2,16})\s+(.+?)\s+(\d+(?:[.,]\d{2}))\s+(\d{1,3}(?:\.\d{3})*[.,]\d{2})\s+(\d+[.,]\d{2})$/i);
+        if (leftToRightMatch) {
+          const code = leftToRightMatch[1].trim();
+          const name = leftToRightMatch[2].trim();
+          const stock = Math.round(parseFloat(leftToRightMatch[3].replace(',', '.')));
+          const priceUsd = leftToRightMatch[5].replace('.', ',');
+          const dedupKey = code !== 'S/C' ? code : normalizeText(name);
+          if (!seenKeys.has(dedupKey)) {
+            seenKeys.add(dedupKey);
+            items.push({ code, name, stock, priceUsd });
+          }
+          continue;
+        }
+
+        // Caso B: Línea concatenada de StarSys:
+        // [Stock (ej. 1,00)][Descripcion][Codigo (3-14 digitos)]  [Precio Cop]  [Precio $]
+        const concatMatch = line.match(/^(\d+(?:[.,]\d{2}))\s*(.+?)([0-9]{3,14})\s+(\d{1,3}(?:\.\d{3})*[.,]\d{2})\s+(\d+[.,]\d{2})$/);
+        if (concatMatch) {
+          const stock = Math.round(parseFloat(concatMatch[1].replace(',', '.')));
+          const name = concatMatch[2].trim();
+          const code = concatMatch[3].trim();
+          const priceUsd = concatMatch[5].replace('.', ',');
+          const dedupKey = code !== 'S/C' ? code : normalizeText(name);
+          if (!seenKeys.has(dedupKey)) {
+            seenKeys.add(dedupKey);
+            items.push({ code, name, stock, priceUsd });
+          }
+          continue;
+        }
+      }
+      return items;
+    }
+
+    async function extractPdfData(file) {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      let fullText = '';
+
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        // Agrupamos por coordenada Y con tolerancia de 2.5pt para NO mezclar filas adyacentes
+        const sortedItems = content.items
+          .filter(it => it.str && it.str.trim())
+          .map(it => ({ x: it.transform[4], y: it.transform[5], str: it.str.trim() }))
+          .sort((a, b) => (b.y - a.y) || (a.x - b.x));
+
+        const rows = [];
+        for (const item of sortedItems) {
+          const lastRow = rows[rows.length - 1];
+          if (lastRow && Math.abs(lastRow.y - item.y) <= 2.5) {
+            lastRow.cells.push(item);
+          } else {
+            rows.push({ y: item.y, cells: [item] });
+          }
+        }
+
+        for (const row of rows) {
+          row.cells.sort((a, b) => a.x - b.x);
+          fullText += row.cells.map(c => c.str).join(' ') + '\n';
+        }
+      }
+
+      const dateInfo = extractReportDate(fullText, file.name);
+      const items = parseStarSysInventory(fullText);
+      return {
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        fileName: file.name,
+        isoDate: dateInfo.isoDate,
+        dateLabel: dateInfo.label,
+        items
+      };
+    }
+
+    async function handleMultiplePdfUpload(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      let addedCount = 0;
+      for (const file of files) {
+        try {
+          const snap = await extractPdfData(file);
+          if (snap.items.length > 0) {
+            state.snapshots = state.snapshots.filter(s => !(s.fileName === snap.fileName && s.isoDate === snap.isoDate));
+            state.snapshots.push(snap);
+            addedCount++;
+          }
+        } catch (err) {
+          console.error('Error leyendo PDF:', file.name, err);
+        }
+      }
+
+      state.snapshots.sort((a, b) => a.isoDate.localeCompare(b.isoDate));
+      event.target.value = '';
+
+      if (!addedCount) {
+        alert('No se pudieron extraer productos de los PDFs seleccionados.');
+        return;
+      }
+
+      syncDateSelectors(true);
+      renderAll();
+      await saveStateAndSync();
+    }
+
+    async function deleteSnapshot(id) {
+      state.snapshots = state.snapshots.filter(s => s.id !== id);
+      syncDateSelectors(true);
+      renderAll();
+      await saveStateAndSync();
+    }
+
+    function getSnapDayISO(snap) {
+      return (snap.isoDate || '').slice(0, 10);
+    }
+
+    function getSnapshotsInDateRange() {
+      const desde = document.getElementById('fechaDesde').value;
+      const hasta = document.getElementById('fechaHasta').value;
+      return state.snapshots.filter(s => {
+        const day = getSnapDayISO(s);
+        if (!day) return true;
+        if (desde && day < desde) return false;
+        if (hasta && day > hasta) return false;
+        return true;
+      });
+    }
+
+    function setQuickDateRange(days) {
+      const hastaDate = new Date();
+      const desdeDate = new Date();
+      desdeDate.setDate(hastaDate.getDate() - (days - 1));
+      const toISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      document.getElementById('fechaDesde').value = toISO(desdeDate);
+      document.getElementById('fechaHasta').value = toISO(hastaDate);
+      syncDateSelectors(true);
+      renderAll();
+    }
+
+    function clearDateRange() {
+      document.getElementById('fechaDesde').value = '';
+      document.getElementById('fechaHasta').value = '';
+      syncDateSelectors(true);
+      renderAll();
+    }
+
+    function onDateRangeChange() {
+      syncDateSelectors(true);
+      renderAll();
+    }
+
+    function syncDateSelectors(selectLatestRange = false) {
+      const baseSel = document.getElementById('selectCorteBase');
+      const actSel = document.getElementById('selectCorteActual');
+      const rangeSnaps = getSnapshotsInDateRange();
+
+      if (!rangeSnaps.length) {
+        baseSel.innerHTML = '<option value="">Sin cortes en rango</option>';
+        actSel.innerHTML = '<option value="">Sin cortes en rango</option>';
+        return;
+      }
+
+      const prevBase = baseSel.value;
+      const prevAct = actSel.value;
+
+      const optionsHtml = rangeSnaps.map((s, idx) =>
+        `<option value="${s.id}">${idx + 1}. ${s.dateLabel} — ${s.fileName} (${s.items.length})</option>`
+      ).join('');
+
+      baseSel.innerHTML = optionsHtml;
+      actSel.innerHTML = optionsHtml;
+
+      if (selectLatestRange || !prevAct) {
+        const lastIdx = rangeSnaps.length - 1;
+        const firstIdx = 0;
+        baseSel.value = rangeSnaps[firstIdx].id;
+        actSel.value = rangeSnaps[lastIdx].id;
+      } else {
+        baseSel.value = rangeSnaps.some(s => s.id === prevBase) ? prevBase : rangeSnaps[0].id;
+        actSel.value = rangeSnaps.some(s => s.id === prevAct) ? prevAct : rangeSnaps[rangeSnaps.length - 1].id;
+      }
+    }
+
+    async function handleFallasPhoto(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('fallasPreviewBox').innerHTML =
+          `<img src="${e.target.result}" class="max-h-full max-w-full object-contain" alt="Hoja de fallas" />`;
+      };
+      reader.readAsDataURL(file);
+
+      switchTab('fallas');
+      const progressWrap = document.getElementById('ocrProgressWrap');
+      const ocrBar = document.getElementById('ocrBar');
+      const ocrPct = document.getElementById('ocrPct');
+      progressWrap.classList.remove('hidden');
+
+      try {
+        const result = await Tesseract.recognize(file, 'spa', {
+          logger: m => {
+            if (m.status === 'recognizing text') {
+              const pct = Math.round(m.progress * 100);
+              ocrBar.style.width = pct + '%';
+              ocrPct.textContent = pct + '%';
+            }
+          }
+        });
+
+        const lines = result.data.text.split('\n').map(l => l.trim()).filter(l => l.length > 2);
+        lines.forEach(line => {
+          const qtyMatch = line.match(/(\d+)\s*$/);
+          const qty = qtyMatch ? parseInt(qtyMatch[1], 10) : 1;
+          const cleanName = line.replace(/^\d+[\.\-\)]\s*/, '').replace(/\s+\d+$/, '').trim();
+          if (cleanName.length >= 3) {
+            state.fallas.push({ id: Date.now() + Math.random(), name: cleanName, qty });
+          }
+        });
+
+        renderAll();
+        await saveStateAndSync();
+      } catch (err) {
+        alert('No se pudo leer la imagen. Puedes agregar las fallas manualmente.');
+      } finally {
+        progressWrap.classList.add('hidden');
+      }
+    }
+
+    async function addManualFalla() {
+      const nameEl = document.getElementById('manualFallaName');
+      const qtyEl = document.getElementById('manualFallaQty');
+      const name = nameEl.value.trim();
+      const qty = parseInt(qtyEl.value, 10) || 1;
+      if (!name) return;
+
+      state.fallas.push({ id: Date.now() + Math.random(), name, qty });
+      nameEl.value = '';
+      renderAll();
+      await saveStateAndSync();
+    }
+
+    async function removeFalla(id) {
+      state.fallas = state.fallas.filter(f => f.id !== id);
+      renderAll();
+      await saveStateAndSync();
+    }
+
+    function classifyProductCategory(name, code) {
+      const n = normalizeText(name || '');
+      if (/\b(amp|ampolla|ampollas|inyectable|vial|liofilizado|jeringa prellenada|infusion|solucion inyectable|im\/iv|iv\/im|endovenosa|intramuscular)\b/.test(n)) {
+        return 'Ampollas';
+      }
+      if (/\b(gasa|vendas|venda|algodon|jeringa|aguja|cateter|sonda|guante|guantes|esparadrapo|micropore|curita|aposito|baja lengua|bajalengua|mascarilla|tapaboca|alcohol|agua oxigenada|yodopovidona|clorhexidina|solucion fisiologica|suero fisiologico|equipo de venoclisis|macrogotero|microgotero|preservativo|condon|toalla sanitaria|panal|panales|algodonera|torniquete|lanceta|tira reactiva|bisturi|sutura|compresa)\b/.test(n)) {
+        return 'Insumos Médicos';
+      }
+      return 'Medicinas';
+    }
+
+    function normalizeText(str) {
+      return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, '').trim();
+    }
+
+    function findMatchInSnapshot(items, queryName) {
+      const q = normalizeText(queryName);
+      if (!q || !items.length) return null;
+      const tokens = q.split(/\s+/).filter(t => t.length > 2);
+      let best = null;
+      let bestScore = 0;
+
+      for (const item of items) {
+        const target = normalizeText(item.name);
+        if (target.includes(q) || q.includes(target)) return item;
+        let hits = 0;
+        tokens.forEach(t => { if (target.includes(t)) hits++; });
+        const score = tokens.length ? hits / tokens.length : 0;
+        if (score > bestScore && score >= 0.5) {
+          bestScore = score;
+          best = item;
+        }
+      }
+      return best;
+    }
+
+    function buildHistoryStats() {
+      const statsMap = new Map();
+      const orderedSnaps = [...state.snapshots].sort((a, b) => a.isoDate.localeCompare(b.isoDate));
+
+      // Primero registramos todos los productos vistos en cualquier corte
+      orderedSnaps.forEach((snap) => {
+        snap.items.forEach(item => {
+          const key = item.code !== 'S/C' ? item.code : normalizeText(item.name);
+          if (!statsMap.has(key)) {
+            statsMap.set(key, {
+              key,
+              code: item.code,
+              name: item.name,
+              history: [],
+              timeline: [],
+              arrivals: [],
+              depletions: [],
+              lastArrival: null,
+              lastDepletion: null,
+              totalDrops: 0,
+              dropIntervals: 0,
+              cutsWithSales: 0,
+              maxDrop: 0,
+              maxStockSeen: item.stock,
+              latestStock: item.stock,
+              latestPriceUsd: item.priceUsd
+            });
+          } else {
+            const rec = statsMap.get(key);
+            if (item.priceUsd) rec.latestPriceUsd = item.priceUsd;
+          }
+        });
+      });
+
+      // Recorremos corte por corte en orden cronológico para construir trazabilidad completa
+      orderedSnaps.forEach((snap, snapIdx) => {
+        const snapItemsByKey = new Map();
+        snap.items.forEach(item => {
+          const key = item.code !== 'S/C' ? item.code : normalizeText(item.name);
+          if (!snapItemsByKey.has(key)) snapItemsByKey.set(key, item);
+        });
+
+        statsMap.forEach((rec, key) => {
+          const found = snapItemsByKey.get(key);
+          const currentStock = found ? found.stock : 0;
+          const inPdf = Boolean(found);
+
+          if (snapIdx === 0) {
+            const eventType = currentStock > 0 ? 'initial_stock' : 'zero';
+            const note = currentStock > 0
+              ? `En inventario inicial (${currentStock} ud)`
+              : 'En 0 uds';
+            rec.timeline.push({
+              isoDate: snap.isoDate,
+              dateLabel: snap.dateLabel,
+              fileName: snap.fileName,
+              stock: currentStock,
+              delta: 0,
+              eventType,
+              note,
+              inPdf
+            });
+            if (currentStock > 0) {
+              const arr = { dateLabel: snap.dateLabel, isoDate: snap.isoDate, qty: currentStock, stockAfter: currentStock, isInitial: true };
+              rec.arrivals.push(arr);
+              rec.lastArrival = arr;
+            }
+          } else {
+            const prevEntry = rec.timeline[rec.timeline.length - 1];
+            const prevStock = prevEntry.stock;
+            const delta = currentStock - prevStock;
+            let eventType = 'same';
+            let note = 'Sin cambios';
+
+            if (delta > 0) {
+              eventType = 'arrival';
+              note = prevStock === 0
+                ? `Llegó (+${delta} ud)`
+                : `Reposición (+${delta} ud)`;
+              const arr = { dateLabel: snap.dateLabel, isoDate: snap.isoDate, qty: delta, stockAfter: currentStock, isInitial: false };
+              rec.arrivals.push(arr);
+              rec.lastArrival = arr;
+            } else if (delta < 0) {
+              const soldQty = Math.abs(delta);
+              rec.totalDrops += soldQty;
+              rec.cutsWithSales += 1;
+              if (soldQty > rec.maxDrop) rec.maxDrop = soldQty;
+
+              if (currentStock === 0) {
+                eventType = 'depleted';
+                note = inPdf
+                  ? `Se acabó (-${soldQty} ud → 0)`
+                  : `Se acabó / salió del PDF (-${soldQty} ud → 0)`;
+                const dep = { dateLabel: snap.dateLabel, isoDate: snap.isoDate, soldBeforeZero: soldQty, inPdf };
+                rec.depletions.push(dep);
+                rec.lastDepletion = dep;
+              } else {
+                eventType = 'sale';
+                note = `Vendidas (-${soldQty} ud)`;
+              }
+            } else if (currentStock === 0) {
+              eventType = 'zero';
+              note = inPdf ? 'Sigue en 0 uds' : 'No figura en PDF (0 uds)';
+            }
+
+            rec.dropIntervals += 1;
+            rec.timeline.push({
+              isoDate: snap.isoDate,
+              dateLabel: snap.dateLabel,
+              fileName: snap.fileName,
+              stock: currentStock,
+              delta,
+              eventType,
+              note,
+              inPdf
+            });
+          }
+
+          rec.history.push({ isoDate: snap.isoDate, dateLabel: snap.dateLabel, stock: currentStock });
+          if (currentStock > rec.maxStockSeen) rec.maxStockSeen = currentStock;
+          rec.latestStock = currentStock;
+        });
+      });
+
+      statsMap.forEach(rec => {
+        rec.avgOutflowPerCut = rec.dropIntervals > 0
+          ? Number((rec.totalDrops / rec.dropIntervals).toFixed(1))
+          : 0;
+        rec.rotationPct = rec.dropIntervals > 0
+          ? Math.round((rec.cutsWithSales / rec.dropIntervals) * 100)
+          : 0;
+      });
+
+      return statsMap;
+    }
+
+    function openProductHistoryModal(encodedKey) {
+      const key = decodeURIComponent(encodedKey);
+      const historyStats = buildHistoryStats();
+      const rec = historyStats.get(key);
+      if (!rec) return;
+
+      document.getElementById('phModalCode').textContent = `Código: ${rec.code}`;
+      document.getElementById('phModalTitle').textContent = rec.name;
+
+      if (rec.lastArrival) {
+        document.getElementById('phModalArrivalDate').textContent = rec.lastArrival.dateLabel;
+        document.getElementById('phModalArrivalDetail').textContent = rec.lastArrival.isInitial
+          ? `Presente desde el 1er corte con ${rec.lastArrival.qty} ud(s)`
+          : `Entraron +${rec.lastArrival.qty} ud(s) (quedó en ${rec.lastArrival.stockAfter})`;
+      } else {
+        document.getElementById('phModalArrivalDate').textContent = 'Sin registro de entrada';
+        document.getElementById('phModalArrivalDetail').textContent = 'Siempre estuvo en 0 en los PDFs cargados';
+      }
+
+      if (rec.lastDepletion) {
+        document.getElementById('phModalDepletedDate').textContent = rec.lastDepletion.dateLabel;
+        document.getElementById('phModalDepletedDetail').textContent = rec.lastDepletion.inPdf
+          ? `Pasó a 0 uds en este corte (salieron ${rec.lastDepletion.soldBeforeZero})`
+          : `Desapareció del listado en este corte (tenía ${rec.lastDepletion.soldBeforeZero})`;
+      } else if (rec.latestStock > 0) {
+        document.getElementById('phModalDepletedDate').textContent = 'Aún con stock';
+        document.getElementById('phModalDepletedDetail').textContent = `Quedan ${rec.latestStock} ud(s) en el último corte`;
+      } else {
+        document.getElementById('phModalDepletedDate').textContent = 'En 0 desde el inicio';
+        document.getElementById('phModalDepletedDetail').textContent = 'Ya estaba en 0 en el primer corte cargado';
+      }
+
+      document.getElementById('phModalTimeline').innerHTML = rec.timeline.map(step => {
+        let badgeCls = 'bg-stone-100 text-stone-600';
+        let deltaTxt = '0';
+        if (step.eventType === 'arrival' || step.eventType === 'initial_stock') {
+          badgeCls = 'bg-emerald-100 text-[#165B33] font-semibold';
+          deltaTxt = step.delta > 0 ? `+${step.delta}` : `${step.stock}`;
+        } else if (step.eventType === 'depleted') {
+          badgeCls = 'bg-rose-100 text-rose-800 font-bold';
+          deltaTxt = `${step.delta}`;
+        } else if (step.eventType === 'sale') {
+          badgeCls = 'bg-blue-50 text-blue-700 font-medium';
+          deltaTxt = `${step.delta}`;
+        } else if (step.eventType === 'zero') {
+          badgeCls = 'bg-rose-50 text-rose-600';
+        }
+
+        return `
+          <tr class="hover:bg-stone-50">
+            <td class="py-2 px-3">
+              <div class="font-semibold text-[#141E1B]">${step.dateLabel}</div>
+              <div class="text-[10px] text-stone-400 truncate max-w-[140px]">${step.fileName}</div>
+            </td>
+            <td class="py-2 px-3 text-right font-bold ${step.stock === 0 ? 'text-rose-600' : 'text-[#141E1B]'}">${step.stock}</td>
+            <td class="py-2 px-3 text-right font-mono font-semibold">${deltaTxt}</td>
+            <td class="py-2 px-3">
+              <span class="inline-block px-2 py-0.5 rounded-full text-[11px] ${badgeCls}">${step.note}</span>
+            </td>
+          </tr>`;
+      }).join('');
+
+      document.getElementById('productHistoryModal').classList.remove('hidden');
+    }
+
+    function closeProductHistoryModal() {
+      document.getElementById('productHistoryModal').classList.add('hidden');
+    }
+
+    function recalculateSuggestedPedido() {
+      customPedidoQty = {};
+      renderAll();
+    }
+
+    function computeAnalytics() {
+      const baseId = document.getElementById('selectCorteBase').value;
+      const actId = document.getElementById('selectCorteActual').value;
+      const coverageFactor = parseFloat(document.getElementById('coverageFactor').value) || 2;
+      const onlyWithDemand = document.getElementById('onlyWithDemand').checked;
+      const rangeSnaps = getSnapshotsInDateRange();
+
+      const baseSnap = rangeSnaps.find(s => s.id === baseId) || rangeSnaps[0] || null;
+      const actSnap = rangeSnaps.find(s => s.id === actId) || rangeSnaps[rangeSnaps.length - 1] || null;
+
+      let activeWindowSnaps = rangeSnaps;
+      if (baseSnap && actSnap) {
+        const i1 = rangeSnaps.findIndex(s => s.id === baseSnap.id);
+        const i2 = rangeSnaps.findIndex(s => s.id === actSnap.id);
+        if (i1 !== -1 && i2 !== -1) {
+          const start = Math.min(i1, i2);
+          const end = Math.max(i1, i2);
+          activeWindowSnaps = rangeSnaps.slice(start, end + 1);
+        }
+      }
+
+      const baseItems = baseSnap ? baseSnap.items : [];
+      const actItems = actSnap ? actSnap.items : [];
+      const historyStats = buildHistoryStats();
+
+      const rangeDropsMap = new Map();
+      for (let i = 1; i < activeWindowSnaps.length; i++) {
+        const prevMap = new Map();
+        activeWindowSnaps[i - 1].items.forEach(it => {
+          const k = it.code !== 'S/C' ? it.code : normalizeText(it.name);
+          prevMap.set(k, it.stock);
+        });
+        activeWindowSnaps[i].items.forEach(it => {
+          const k = it.code !== 'S/C' ? it.code : normalizeText(it.name);
+          if (prevMap.has(k)) {
+            const d = prevMap.get(k) - it.stock;
+            if (d > 0) {
+              rangeDropsMap.set(k, (rangeDropsMap.get(k) || 0) + d);
+            }
+          }
+        });
+      }
+
+      const mapBase = new Map();
+      baseItems.forEach(item => {
+        const key = item.code !== 'S/C' ? item.code : normalizeText(item.name);
+        mapBase.set(key, item);
+      });
+
+      const compared = actItems.map(hoy => {
+        const key = hoy.code !== 'S/C' ? hoy.code : normalizeText(hoy.name);
+        const base = mapBase.get(key);
+        const stockInicial = base ? base.stock : hoy.stock;
+        const netDiff = stockInicial - hoy.stock;
+        const summedDrops = rangeDropsMap.get(key) || 0;
+        const sold = activeWindowSnaps.length > 2
+          ? Math.max(summedDrops, netDiff > 0 ? netDiff : 0)
+          : (netDiff > 0 ? netDiff : 0);
+        const hStat = historyStats.get(key);
+        return {
+          ...hoy,
+          key,
+          stockInicial,
+          sold,
+          lastArrival: hStat ? hStat.lastArrival : null,
+          lastDepletion: hStat ? hStat.lastDepletion : null,
+          totalHistDrops: hStat ? hStat.totalDrops : sold,
+          avgOutflowPerCut: (hStat && hStat.dropIntervals > 0) ? hStat.avgOutflowPerCut : (activeWindowSnaps.length > 1 ? sold : 0),
+          maxDrop: hStat ? hStat.maxDrop : sold,
+          cutsWithSales: hStat ? hStat.cutsWithSales : (sold > 0 ? 1 : 0),
+          dropIntervals: hStat ? hStat.dropIntervals : 0,
+          rotationPct: hStat ? hStat.rotationPct : (sold > 0 ? 100 : 0),
+          maxStockSeen: hStat ? hStat.maxStockSeen : hoy.stock
+        };
+      });
+
+      const actIdx = actSnap ? rangeSnaps.findIndex(s => s.id === actSnap.id) : -1;
+      const prevSnap = (actIdx > 0) ? rangeSnaps[actIdx - 1] : baseSnap;
+
+      const currentKeysSet = new Set(compared.map(c => c.key));
+      const vanishedMap = new Map();
+
+      if (prevSnap && actSnap && prevSnap.id !== actSnap.id) {
+        prevSnap.items.forEach(prevItem => {
+          const key = prevItem.code !== 'S/C' ? prevItem.code : normalizeText(prevItem.name);
+          if (!currentKeysSet.has(key)) {
+            const hStat = historyStats.get(key);
+            const avgOut = hStat ? hStat.avgOutflowPerCut : 0;
+            const maxOut = hStat ? hStat.maxDrop : 0;
+            const totalHist = hStat ? hStat.totalDrops : 0;
+            vanishedMap.set(key, {
+              key,
+              code: prevItem.code,
+              name: prevItem.name,
+              category: classifyProductCategory(prevItem.name, prevItem.code),
+              priceUsd: prevItem.priceUsd,
+              stockInicial: prevItem.stock,
+              stock: 0,
+              sold: Math.max(prevItem.stock, Math.round(avgOut)),
+              totalHistDrops: totalHist,
+              avgOutflowPerCut: avgOut,
+              maxDrop: maxOut,
+              cutsWithSales: hStat ? hStat.cutsWithSales : 0,
+              dropIntervals: hStat ? hStat.dropIntervals : 0,
+              rotationPct: hStat ? hStat.rotationPct : 0,
+              maxStockSeen: hStat ? hStat.maxStockSeen : prevItem.stock,
+              lastArrival: hStat ? hStat.lastArrival : null,
+              lastDepletion: hStat ? hStat.lastDepletion : { dateLabel: actSnap.dateLabel, soldBeforeZero: prevItem.stock, inPdf: false },
+              vanishedFromList: true,
+              vanishedFromDate: prevSnap.dateLabel
+            });
+          }
+        });
+      }
+
+      const vanishedItems = Array.from(vanishedMap.values());
+      const allComparedWithVanished = [...compared, ...vanishedItems];
+
+      // Solo entran en Alarma En Cero los productos que en el último corte están en 0
+      // (incluyendo los que desaparecieron del PDF final, cuya existencia actual es 0).
+      const criticos = allComparedWithVanished.filter(item => item.stock === 0);
+
+      const fallasEvaluated = state.fallas.map(f => {
+        const match = findMatchInSnapshot(actItems, f.name);
+        let status = 'no_catalogo';
+        if (match) {
+          status = match.stock === 0 ? 'agotado' : 'en_stock';
+        }
+        return { ...f, match, status };
+      });
+
+      const pedidoMap = new Map();
+
+      function classifyDemand(item) {
+        if (item.avgOutflowPerCut >= 2 || item.maxDrop >= 3 || item.rotationPct >= 60) {
+          return { label: 'Alta Demanda', badgeClass: 'bg-emerald-100 text-[#141E1B] font-semibold', score: 3 };
+        }
+        if (item.totalHistDrops > 0 || item.avgOutflowPerCut > 0) {
+          return { label: 'Demanda Media', badgeClass: 'bg-blue-100 text-blue-800 font-medium', score: 2 };
+        }
+        if (item.maxStockSeen > 0) {
+          return { label: 'Sin Movimiento PDF', badgeClass: 'bg-slate-100 text-slate-600', score: 1 };
+        }
+        return { label: 'Sin Historial', badgeClass: 'bg-slate-100 text-slate-500', score: 0 };
+      }
+
+      function computeDemandTarget(item) {
+        const avg = item.avgOutflowPerCut || 0;
+        const peak = item.maxDrop || 0;
+        const hasSalesHistory = item.totalHistDrops > 0 || avg > 0 || peak > 0;
+
+        if (!hasSalesHistory) {
+          return 0;
+        }
+        const baseDemand = avg > 0 ? avg : peak;
+        const rawTarget = Math.ceil(baseDemand * coverageFactor);
+        return Math.max(1, rawTarget);
+      }
+
+      compared.forEach(item => {
+        const demandMeta = classifyDemand(item);
+        const demandTarget = computeDemandTarget(item);
+        const hasSalesEvidence = item.totalHistDrops > 0 || item.avgOutflowPerCut > 0;
+
+        if (item.stock === 0) {
+          if (hasSalesEvidence) {
+            const suggested = Math.max(1, demandTarget);
+            const evidencia = item.dropIntervals > 0
+              ? `Vendió ${item.totalHistDrops} uds en ${item.cutsWithSales}/${item.dropIntervals} cortes (Prom. ${item.avgOutflowPerCut}/corte, Pico ${item.maxDrop}) → Cubrir ${suggested} uds`
+              : `Salidas registradas: ${item.totalHistDrops} uds → Cubrir ${suggested} uds`;
+
+            pedidoMap.set(item.key, {
+              key: item.key,
+              code: item.code,
+              name: item.name,
+              stock: 0,
+              avgOutflow: item.avgOutflowPerCut,
+              maxDrop: item.maxDrop,
+              demandLabel: demandMeta.label,
+              demandBadgeClass: demandMeta.badgeClass,
+              demandScore: demandMeta.score,
+              calcNote: evidencia,
+              qty: customPedidoQty[item.key] ?? suggested
+            });
+          } else if (!onlyWithDemand) {
+            const baseStock = Math.max(1, item.maxStockSeen || 1);
+            const fallbackQty = Math.max(1, Math.ceil(baseStock * coverageFactor));
+            pedidoMap.set(item.key, {
+              key: item.key,
+              code: item.code,
+              name: item.name,
+              stock: 0,
+              avgOutflow: 0,
+              maxDrop: 0,
+              demandLabel: 'En Cero (Sin ventas PDF)',
+              demandBadgeClass: 'bg-rose-100 text-rose-800',
+              demandScore: 1,
+              calcNote: item.maxStockSeen > 0
+                ? `En 0 uds · Stock previo: ${item.maxStockSeen} ud(s) × ${coverageFactor}x`
+                : `En 0 uds · Cobertura ${coverageFactor}x (${fallbackQty} ud)`,
+              qty: customPedidoQty[item.key] ?? fallbackQty
+            });
+          }
+          return;
+        }
+
+        if (item.stock > 0 && hasSalesEvidence && demandTarget > item.stock) {
+          const suggested = demandTarget - item.stock;
+          const evidencia = item.stock === 1
+            ? `Tienes 1 ud, pero la demanda exige ${demandTarget} uds (Prom. ${item.avgOutflowPerCut}/corte, Pico ${item.maxDrop}) → Faltan ${suggested}`
+            : `Tienes ${item.stock} uds y la demanda exige ${demandTarget} uds (Prom. ${item.avgOutflowPerCut}/corte, Pico ${item.maxDrop}) → Faltan ${suggested}`;
+
+          pedidoMap.set(item.key, {
+            key: item.key,
+            code: item.code,
+            name: item.name,
+            stock: item.stock,
+            avgOutflow: item.avgOutflowPerCut,
+            maxDrop: item.maxDrop,
+            demandLabel: demandMeta.label,
+            demandBadgeClass: demandMeta.badgeClass,
+            demandScore: demandMeta.score,
+            calcNote: evidencia,
+            qty: customPedidoQty[item.key] ?? suggested
+          });
+        }
+      });
+
+      vanishedItems.forEach(vItem => {
+        const demandMeta = classifyDemand(vItem);
+        const demandTarget = computeDemandTarget(vItem);
+        const baseFallback = Math.max(1, Math.ceil((vItem.stockInicial || 1) * coverageFactor));
+        const suggested = demandTarget > 0 ? Math.max(1, demandTarget) : baseFallback;
+        const nota = vItem.avgOutflowPerCut > 0
+          ? `Salió del PDF en ${actSnap ? actSnap.dateLabel : 'corte actual'} (existía en ${vItem.vanishedFromDate}) · Prom. ${vItem.avgOutflowPerCut}/corte × ${coverageFactor}x · Pedir ${suggested}`
+          : `Salió del PDF en ${actSnap ? actSnap.dateLabel : 'corte actual'} (tenía ${vItem.stockInicial} en ${vItem.vanishedFromDate}) · ${coverageFactor}x ciclos · Pedir ${suggested}`;
+
+        pedidoMap.set(vItem.key, {
+          key: vItem.key,
+          code: vItem.code,
+          name: vItem.name,
+          category: vItem.category,
+          stock: 0,
+          avgOutflow: vItem.avgOutflowPerCut,
+          maxDrop: vItem.maxDrop,
+          demandLabel: 'ALARMA: SALIÓ DEL PDF (0)',
+          demandBadgeClass: 'bg-rose-100 text-rose-800 font-bold',
+          demandScore: 4,
+          calcNote: nota,
+          qty: customPedidoQty[vItem.key] ?? suggested
+        });
+      });
+
+      pedidoMap.forEach((val, k) => {
+        if (!val.category) {
+          val.category = classifyProductCategory(val.name, val.code);
+        }
+      });
+
+      fallasEvaluated.forEach(f => {
+        if (f.match) {
+          const key = f.match.code !== 'S/C' ? f.match.code : normalizeText(f.match.name);
+          const comp = compared.find(c => c.key === key);
+          const demandTarget = comp ? computeDemandTarget(comp) : 0;
+          const deficitByHistory = Math.max(0, demandTarget - f.match.stock);
+          const finalQty = Math.max(deficitByHistory, f.qty);
+
+          if (pedidoMap.has(key)) {
+            const existing = pedidoMap.get(key);
+            existing.calcNote += ` + Falla mostrador (${f.qty} ud)`;
+            if (customPedidoQty[key] == null) existing.qty = Math.max(existing.qty, finalQty);
+          } else {
+            pedidoMap.set(key, {
+              key,
+              code: f.match.code,
+              name: f.match.name,
+              stock: f.match.stock,
+              avgOutflow: comp ? comp.avgOutflowPerCut : 0,
+              maxDrop: comp ? comp.maxDrop : 0,
+              demandLabel: 'Demanda Mostrador (Falla)',
+              demandBadgeClass: 'bg-emerald-100 text-[#141E1B] font-semibold',
+              demandScore: 2,
+              calcNote: comp && comp.totalHistDrops > 0
+                ? `Pedido en mostrador (${f.qty}) + Prom. ${comp.avgOutflowPerCut}/corte`
+                : `Solicitado directamente en hoja de fallas (${f.qty} ud)`,
+              qty: customPedidoQty[key] ?? finalQty
+            });
+          }
+        } else {
+          const key = 'falla_' + f.id;
+          pedidoMap.set(key, {
+            key,
+            code: 'FALLA',
+            name: f.name,
+            stock: 0,
+            avgOutflow: 0,
+            maxDrop: 0,
+            demandLabel: 'Demanda Mostrador (Falla)',
+            demandBadgeClass: 'bg-emerald-100 text-[#141E1B] font-semibold',
+            demandScore: 2,
+            calcNote: `Pedido en mostrador (${f.qty} ud) · No está en el PDF actual`,
+            qty: customPedidoQty[key] ?? f.qty
+          });
+        }
+      });
+
+      pedidoMap.forEach((val, k) => {
+        const hStat = historyStats.get(k);
+        if (hStat) {
+          val.lastArrival = hStat.lastArrival;
+          val.lastDepletion = hStat.lastDepletion;
+        }
+      });
+
+      const pedidoSorted = Array.from(pedidoMap.values()).sort((a, b) => {
+        if (b.demandScore !== a.demandScore) return b.demandScore - a.demandScore;
+        return b.avgOutflow - a.avgOutflow;
+      });
+
+      return {
+        baseSnap,
+        actSnap,
+        compared: compared.sort((a, b) => b.sold - a.sold),
+        criticos,
+        fallasEvaluated,
+        pedido: pedidoSorted
+      };
+    }
+
+    function updatePedidoQty(key, val) {
+      const n = parseInt(val, 10);
+      customPedidoQty[key] = isNaN(n) || n < 0 ? 0 : n;
+    }
+
+    function renderAll() {
+      const search = document.getElementById('searchInput').value.trim().toLowerCase();
+      const { baseSnap, actSnap, compared, criticos, fallasEvaluated, pedido } = computeAnalytics();
+
+      document.getElementById('badgeHistorial').textContent = `${state.snapshots.length} ${state.snapshots.length === 1 ? 'corte' : 'cortes'}`;
+      document.getElementById('badgeFallas').textContent = `${state.fallas.length} anotadas`;
+      document.getElementById('histCountBadge').textContent = state.snapshots.length;
+      document.getElementById('ceroCountBadge').textContent = criticos.length;
+      document.getElementById('pedidoCountBadge').textContent = pedido.length;
+
+      const rangoEl = document.getElementById('rangoResumen');
+      const fDesdeVal = document.getElementById('fechaDesde').value;
+      const fHastaVal = document.getElementById('fechaHasta').value;
+      const rangeSnapsCount = getSnapshotsInDateRange().length;
+      if (baseSnap && actSnap) {
+        const rangoFechasTxt = (fDesdeVal || fHastaVal)
+          ? `Periodo <strong>${fDesdeVal || 'inicio'}</strong> a <strong>${fHastaVal || 'fin'}</strong> (${rangeSnapsCount} corte(s)) · `
+          : `Todos los cortes (${rangeSnapsCount}) · `;
+        rangoEl.innerHTML = `${rangoFechasTxt}Corte <strong>${baseSnap.dateLabel}</strong> → <strong>${actSnap.dateLabel}</strong>`;
+      } else if (fDesdeVal || fHastaVal) {
+        rangoEl.innerHTML = `No hay cortes en el rango <strong>${fDesdeVal || 'inicio'}</strong> a <strong>${fHastaVal || 'fin'}</strong> (Total cargados: <strong>${state.snapshots.length}</strong>)`;
+      } else {
+        rangoEl.textContent = 'Carga al menos 1 PDF de inventario para comenzar.';
+      }
+
+      const totalSold = compared.reduce((acc, i) => acc + i.sold, 0);
+      document.getElementById('kpiVendidas').textContent = totalSold;
+      document.getElementById('kpiTop').textContent = compared[0] && compared[0].sold > 0
+        ? `${compared[0].name} (${compared[0].sold})`
+        : '—';
+      document.getElementById('kpiCriticos').textContent = criticos.length;
+      document.getElementById('kpiFallas').textContent = state.fallas.length;
+
+      const catFilter = document.getElementById('categoryFilter') ? document.getElementById('categoryFilter').value : 'ALL';
+      const matchCatAndSearch = (name, code, cat) => {
+        const c = cat || classifyProductCategory(name, code);
+        const catOk = (catFilter === 'ALL') || (c === catFilter);
+        const searchOk = !search || (name || '').toLowerCase().includes(search) || (code || '').toLowerCase().includes(search) || c.toLowerCase().includes(search);
+        return catOk && searchOk;
+      };
+
+      const fVentas = compared.filter(i => matchCatAndSearch(i.name, i.code, classifyProductCategory(i.name, i.code)));
+      const totalPagesVentas = Math.max(1, Math.ceil(fVentas.length / pageSize));
+      if (currentPages.ventas > totalPagesVentas) currentPages.ventas = totalPagesVentas;
+      const startVentas = (currentPages.ventas - 1) * pageSize;
+      const pagedVentas = fVentas.slice(startVentas, startVentas + pageSize);
+      document.getElementById('tbodyVentas').innerHTML = pagedVentas.length
+        ? pagedVentas.map((item, idx) => { const globalIdx = startVentas + idx;
+          const cat = classifyProductCategory(item.name, item.code);
+          return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3 text-slate-400 font-medium">${globalIdx + 1}</td>
+            <td class="py-2.5 px-3 font-mono text-xs text-slate-500">${item.code}</td>
+            <td class="py-2.5 px-3 font-medium text-slate-800 sticky left-0 bg-white z-10 max-w-[210px] sm:max-w-none">
+              <div class="flex items-center gap-1.5">
+                <span class="truncate sm:whitespace-normal font-semibold">${item.name}</span>
+                <button type="button" onclick="openProductHistoryModal('${encodeURIComponent(item.key)}')" title="Consultar cuándo llegó y cuándo se acabó" aria-label="Consultar cuándo llegó y cuándo se acabó" class="inline-flex items-center justify-center w-6 h-6 rounded-md text-[#165B33] bg-emerald-50/80 hover:bg-emerald-100 border border-emerald-200/80 transition shrink-0">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35"/></svg>
+                </button>
+              </div>
+              <span class="inline-block mt-0.5 text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-[#165B33] border border-emerald-200/70">${cat}</span>
+            </td>
+            <td class="py-2.5 px-3 text-right text-slate-500">${item.stockInicial}</td>
+            <td class="py-2.5 px-3 text-right font-semibold">${item.stock}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-[#165B33]">${item.sold}</td>
+            <td class="py-2.5 px-3 text-right text-xs text-slate-600">${item.avgOutflowPerCut}</td>
+            <td class="py-2.5 px-3 text-right text-slate-600">${item.priceUsd ? '$' + item.priceUsd : '—'}</td>
+          </tr>`;
+        }).join('')
+        : `<tr><td colspan="8" class="py-8 text-center text-xs text-slate-400">Sube uno o varios PDFs de inventario para ver salidas y rotación</td></tr>`;
+      document.getElementById('paginationVentas').innerHTML = renderPaginationBar('ventas', fVentas.length);
+
+      const fCriticos = criticos.filter(i => matchCatAndSearch(i.name, i.code, i.category || classifyProductCategory(i.name, i.code)));
+      const totalPagesCriticos = Math.max(1, Math.ceil(fCriticos.length / pageSize));
+      if (currentPages.criticos > totalPagesCriticos) currentPages.criticos = totalPagesCriticos;
+      const startCriticos = (currentPages.criticos - 1) * pageSize;
+      const pagedCriticos = fCriticos.slice(startCriticos, startCriticos + pageSize);
+      document.getElementById('tbodyCriticos').innerHTML = pagedCriticos.length
+        ? pagedCriticos.map(item => {
+          const cat = item.category || classifyProductCategory(item.name, item.code);
+          const alarmText = item.vanishedFromList
+            ? 'SALIÓ DEL PDF · EN CERO (0) · PEDIR'
+            : (item.totalHistDrops > 0 ? 'EN CERO · CON DEMANDA · PEDIR' : 'EN CERO · SIN VENTAS PDF · PEDIR');
+          const inicialUnits = item.stockInicial ?? 0;
+          return `
+          <tr class="hover:bg-rose-50/30">
+            <td class="py-2.5 px-3 font-mono text-xs text-slate-500">${item.code}</td>
+            <td class="py-2.5 px-3 font-medium text-slate-800 sticky left-0 bg-white z-10 max-w-[210px] sm:max-w-none">
+              <div class="flex items-center gap-1.5">
+                <span class="truncate sm:whitespace-normal font-semibold">${item.name}</span>
+                <button type="button" onclick="openProductHistoryModal('${encodeURIComponent(item.key)}')" title="Consultar cuándo llegó y cuándo se acabó" aria-label="Consultar cuándo llegó y cuándo se acabó" class="inline-flex items-center justify-center w-6 h-6 rounded-md text-[#165B33] bg-emerald-50/80 hover:bg-emerald-100 border border-emerald-200/80 transition shrink-0">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35"/></svg>
+                </button>
+              </div>
+              <span class="inline-block mt-0.5 text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-[#165B33] border border-emerald-200/70">${cat}</span>
+            </td>
+            <td class="py-2.5 px-3 text-right font-semibold text-slate-700">${inicialUnits}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-rose-600">0</td>
+            <td class="py-2.5 px-3 text-right text-slate-600">${item.totalHistDrops}</td>
+            <td class="py-2.5 px-3 text-right text-xs font-semibold text-slate-700">${item.avgOutflowPerCut}</td>
+            <td class="py-2.5 px-3">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800">
+                ${alarmText}
+              </span>
+            </td>
+          </tr>`;
+        }).join('')
+        : `<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">No hay productos en 0 unidades en el corte final seleccionado</td></tr>`;
+      document.getElementById('paginationCriticos').innerHTML = renderPaginationBar('criticos', fCriticos.length);
+
+      document.getElementById('tbodyFallas').innerHTML = fallasEvaluated.length
+        ? fallasEvaluated.map(f => {
+          let badge = '';
+          if (f.status === 'agotado') badge = '<span class="text-xs px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">En Cero (0)</span>';
+          else if (f.status === 'en_stock') badge = `<span class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">Hay ${f.match.stock} en PDF</span>`;
+          else badge = '<span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">No hallado en PDF</span>';
+
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 px-3 font-medium text-slate-800">${f.name}</td>
+              <td class="py-2.5 px-3 text-center font-semibold">${f.qty}</td>
+              <td class="py-2.5 px-3">
+                ${badge}
+                ${f.match ? `<div class="text-[11px] text-slate-400 mt-0.5">${f.match.name}</div>` : ''}
+              </td>
+              <td class="py-2.5 px-3 text-right font-mono text-xs">${f.match ? f.match.stock : '—'}</td>
+              <td class="py-2.5 px-3 text-right">
+                <button onclick="removeFalla(${f.id})" class="text-xs text-rose-500 hover:underline">Quitar</button>
+              </td>
+            </tr>`;
+        }).join('')
+        : `<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">Sube una foto de la hoja de fallas o agrégala manualmente</td></tr>`;
+
+      const fPedido = pedido.filter(p => matchCatAndSearch(p.name, p.code, p.category));
+      const totalPagesPedido = Math.max(1, Math.ceil(fPedido.length / pageSize));
+      if (currentPages.pedido > totalPagesPedido) currentPages.pedido = totalPagesPedido;
+      const startPedido = (currentPages.pedido - 1) * pageSize;
+      const pagedPedido = fPedido.slice(startPedido, startPedido + pageSize);
+      document.getElementById('tbodyPedido').innerHTML = pagedPedido.length
+        ? pagedPedido.map(p => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3 font-mono text-xs text-slate-500">${p.code}</td>
+            <td class="py-2.5 px-3 font-medium text-slate-800">
+              <div class="inline-flex items-center gap-1.5">
+                <span class="font-semibold">${p.name}</span>
+                ${p.code !== 'FALLA'
+                  ? `<button type="button" onclick="openProductHistoryModal('${encodeURIComponent(p.key)}')" title="Consultar cuándo llegó y cuándo se acabó" aria-label="Consultar cuándo llegó y cuándo se acabó" class="inline-flex items-center justify-center w-6 h-6 rounded-md text-[#165B33] bg-emerald-50/80 hover:bg-emerald-100 border border-emerald-200/80 transition shrink-0">
+                       <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35"/></svg>
+                     </button>`
+                  : ''}
+              </div>
+            </td>
+            <td class="py-2.5 px-3">
+              <span class="text-[11px] px-2 py-0.5 rounded-full ${p.demandBadgeClass}">${p.demandLabel}</span>
+            </td>
+            <td class="py-2.5 px-3 text-right font-semibold ${p.stock === 0 ? 'text-rose-600' : (p.stock === 1 ? 'text-[#2E7D46] font-bold' : 'text-slate-700')}">${p.stock}</td>
+            <td class="py-2.5 px-3 text-right text-xs text-slate-600">${p.avgOutflow}</td>
+            <td class="py-2.5 px-3 text-right text-xs text-slate-600">${p.maxDrop}</td>
+            <td class="py-2.5 px-3 text-[11px] text-slate-600">${p.calcNote}</td>
+            <td class="py-2.5 px-3 text-center">
+              <input
+                type="number"
+                min="0"
+                value="${p.qty}"
+                onchange="updatePedidoQty('${p.key}', this.value)"
+                class="w-16 border border-emerald-300 bg-emerald-50/40 rounded px-2 py-1 text-center font-bold text-[#141E1B] text-xs"
+              />
+            </td>
+          </tr>`).join('')
+        : `<tr><td colspan="8" class="py-8 text-center text-xs text-slate-400">Carga al menos 2 PDFs de inventario (o registra fallas) para calcular pedidos respaldados por demanda real</td></tr>`;
+      document.getElementById('paginationPedido').innerHTML = renderPaginationBar('pedido', fPedido.length);
+
+      document.getElementById('tbodyHistorial').innerHTML = state.snapshots.length
+        ? state.snapshots.map(s => {
+          const zeros = s.items.filter(i => i.stock === 0).length;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 px-3 font-semibold text-slate-800">${s.dateLabel}</td>
+              <td class="py-2.5 px-3 text-slate-600">${s.fileName}</td>
+              <td class="py-2.5 px-3 text-right font-mono text-xs">${s.items.length}</td>
+              <td class="py-2.5 px-3 text-right font-mono text-xs ${zeros > 0 ? 'text-rose-600 font-bold' : 'text-slate-500'}">${zeros}</td>
+              <td class="py-2.5 px-3 text-right">
+                <button onclick="deleteSnapshot('${s.id}')" class="text-xs text-rose-500 hover:underline">Eliminar</button>
+              </td>
+            </tr>`;
+        }).join('')
+        : `<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">Aún no hay PDFs guardados en el historial</td></tr>`;
+      renderCatalogSearch();
+    }
+
+    window.__fabWasDragged = false;
+
+    function handleFabClick(e) {
+      if (window.__fabWasDragged) {
+        window.__fabWasDragged = false;
+        if (e) e.preventDefault();
+        return;
+      }
+      toggleFloatingSearch();
+    }
+
+    function toggleFloatingSearch(forceState) {
+      const box = document.getElementById('floatingSearchBox');
+      if (!box) return;
+      const shouldOpen = typeof forceState === 'boolean' ? forceState : box.classList.contains('hidden');
+      box.classList.toggle('hidden', !shouldOpen);
+      if (shouldOpen) {
+        // Ensure box stays within viewport bounds
+        const rect = box.getBoundingClientRect();
+        if (rect.left < 8 || rect.top < 8 || rect.right > window.innerWidth - 8 || rect.bottom > window.innerHeight - 8) {
+          box.style.left = '';
+          box.style.top = '';
+          box.style.right = '16px';
+          box.style.bottom = '80px';
+        }
+        renderCatalogSearch();
+        const inp = document.getElementById('catalogSearchInput');
+        if (inp) setTimeout(() => inp.focus(), 40);
+      }
+    }
+
+    function makeElementDraggable(el, handle, isFab = false) {
+      if (!el || !handle) return;
+      let startX = 0, startY = 0, origLeft = 0, origTop = 0, dragging = false, moved = false;
+
+      const getPoint = (e) => (e.touches && e.touches.length ? e.touches[0] : (e.changedTouches && e.changedTouches.length ? e.changedTouches[0] : e));
+
+      const onPointerDown = (e) => {
+        if (e.target.closest('button') && handle !== el) return;
+        const point = getPoint(e);
+        const rect = el.getBoundingClientRect();
+        dragging = true;
+        moved = false;
+        startX = point.clientX;
+        startY = point.clientY;
+        origLeft = rect.left;
+        origTop = rect.top;
+      };
+
+      const onPointerMove = (e) => {
+        if (!dragging) return;
+        const point = getPoint(e);
+        const dx = point.clientX - startX;
+        const dy = point.clientY - startY;
+        if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+          moved = true;
+          if (isFab) window.__fabWasDragged = true;
+          el.style.left = origLeft + 'px';
+          el.style.top = origTop + 'px';
+          el.style.right = 'auto';
+          el.style.bottom = 'auto';
+          const maxLeft = Math.max(0, window.innerWidth - el.offsetWidth);
+          const maxTop = Math.max(0, window.innerHeight - el.offsetHeight);
+          const nextLeft = Math.min(maxLeft, Math.max(0, origLeft + dx));
+          const nextTop = Math.min(maxTop, Math.max(0, origTop + dy));
+          el.style.left = nextLeft + 'px';
+          el.style.top = nextTop + 'px';
+        }
+      };
+
+      const onPointerUp = () => {
+        if (!dragging) return;
+        dragging = false;
+        if (moved && isFab) {
+          setTimeout(() => { window.__fabWasDragged = false; }, 120);
+        }
+      };
+
+      handle.addEventListener('mousedown', onPointerDown);
+      window.addEventListener('mousemove', onPointerMove);
+      window.addEventListener('mouseup', onPointerUp);
+
+      handle.addEventListener('touchstart', onPointerDown, { passive: true });
+      window.addEventListener('touchmove', onPointerMove, { passive: true });
+      window.addEventListener('touchend', onPointerUp);
+    }
+
+    function clearCatalogSearch() {
+      const inp = document.getElementById('catalogSearchInput');
+      if (inp) {
+        inp.value = '';
+        inp.focus();
+      }
+      renderCatalogSearch();
+    }
+
+    function searchAlternativesFromModal() {
+      const title = (document.getElementById('phModalTitle').textContent || '').trim();
+      const firstToken = normalizeText(title).split(/\s+/).find(w => w.length >= 4) || title.split(/\s+/)[0] || '';
+      closeProductHistoryModal();
+      toggleFloatingSearch(true);
+      const inp = document.getElementById('catalogSearchInput');
+      if (inp) {
+        inp.value = firstToken;
+        renderCatalogSearch();
+      }
+    }
+
+    function renderCatalogSearch() {
+      const listContainer = document.getElementById('tbodyBuscador');
+      const summaryEl = document.getElementById('catalogSearchSummary');
+      const cutInfoEl = document.getElementById('catalogSearchCutInfo');
+      if (!listContainer) return;
+
+      const orderedSnaps = [...state.snapshots].sort((a, b) => a.isoDate.localeCompare(b.isoDate));
+      const latestSnap = orderedSnaps[orderedSnaps.length - 1] || null;
+      const historyStats = buildHistoryStats();
+
+      if (!latestSnap && historyStats.size === 0) {
+        if (cutInfoEl) cutInfoEl.textContent = '';
+        if (summaryEl) summaryEl.textContent = 'Sin PDFs cargados';
+        listContainer.innerHTML = `<div class="py-8 px-4 text-center text-xs text-slate-400">Carga al menos 1 PDF de inventario para buscar disponibilidad</div>`;
+        return;
+      }
+
+      if (cutInfoEl) cutInfoEl.textContent = latestSnap ? `Corte: ${latestSnap.dateLabel}` : '';
+
+      const rawQuery = (document.getElementById('catalogSearchInput')?.value || '').trim();
+      const onlyAvail = Boolean(document.getElementById('catalogOnlyAvailable')?.checked);
+
+      const catalogMap = new Map();
+      if (latestSnap) {
+        latestSnap.items.forEach(it => {
+          const key = it.code !== 'S/C' ? it.code : normalizeText(it.name);
+          catalogMap.set(key, {
+            key,
+            code: it.code,
+            name: it.name,
+            stock: it.stock,
+            priceUsd: it.priceUsd,
+            inLatestPdf: true
+          });
+        });
+      }
+      historyStats.forEach((rec, key) => {
+        if (!catalogMap.has(key)) {
+          catalogMap.set(key, {
+            key,
+            code: rec.code,
+            name: rec.name,
+            stock: 0,
+            priceUsd: rec.latestPriceUsd || '',
+            inLatestPdf: false
+          });
+        }
+      });
+
+      const normQuery = normalizeText(rawQuery);
+      const tokens = normQuery.split(/\s+/).filter(Boolean);
+
+      let results = Array.from(catalogMap.values()).filter(item => {
+        if (onlyAvail && item.stock <= 0) return false;
+        if (!tokens.length) return true;
+        const haystack = normalizeText(`${item.name} ${item.code}`);
+        return tokens.every(t => haystack.includes(t));
+      });
+
+      results.sort((a, b) => {
+        const aAvail = a.stock > 0 ? 1 : 0;
+        const bAvail = b.stock > 0 ? 1 : 0;
+        if (bAvail !== aAvail) return bAvail - aAvail;
+        if (b.stock !== a.stock) return b.stock - a.stock;
+        return (a.name || '').localeCompare(b.name || '');
+      });
+
+      const availableCount = results.filter(r => r.stock > 0).length;
+      if (summaryEl) {
+        summaryEl.innerHTML = `<strong class="text-[#165B33]">${availableCount}</strong> disp. / ${results.length}`;
+      }
+
+      const displayList = results.slice(0, 60);
+      listContainer.innerHTML = displayList.length
+        ? displayList.map(item => {
+          const statusPill = item.stock > 0
+            ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-[#165B33] shrink-0">Hay ${item.stock}</span>`
+            : `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 shrink-0">0 uds</span>`;
+
+          return `
+            <div class="px-3.5 py-2.5 hover:bg-stone-50 flex items-center justify-between gap-2.5">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-semibold text-[#141E1B] truncate">${item.name}</span>
+                  <button type="button" onclick="openProductHistoryModal('${encodeURIComponent(item.key)}')" title="Ver cuándo llegó y cuándo se acabó" class="inline-flex items-center justify-center w-5 h-5 rounded text-[#165B33] bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 shrink-0">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35"/></svg>
+                  </button>
+                </div>
+                <div class="text-[10px] text-stone-400 font-mono mt-0.5">
+                  ${item.code}${item.priceUsd ? ` · <span class="text-stone-600 font-sans font-semibold">$${item.priceUsd}</span>` : ''}
+                </div>
+              </div>
+              ${statusPill}
+            </div>`;
+        }).join('')
+        : `<div class="py-8 px-4 text-center text-xs text-slate-400">Sin coincidencias para "${rawQuery}"</div>`;
+    }
+
+    function copyPedidoText() {
+      const { pedido } = computeAnalytics();
+      if (!pedido.length) return;
+      const lines = pedido.map(p => `- ${p.name} (${p.code}): ${p.qty} uds [${p.demandLabel} · ${p.calcNote}]`);
+      navigator.clipboard.writeText(`PEDIDO FARMACIA UNITAS NORTE (RESPALDADO POR DEMANDA):\n\n` + lines.join('\n'));
+      alert('Listado de pedido copiado.');
+    }
+
+    function exportPedidoCSV() {
+      const { pedido } = computeAnalytics();
+      if (!pedido.length) return;
+      const rows = [['Codigo', 'Producto', 'Nivel_Demanda', 'Existencia_Actual', 'Demanda_Por_Corte', 'Pico_Maximo', 'Respaldo_Demanda', 'Cantidad_Pedir']];
+      pedido.forEach(p => rows.push([p.code, `"${p.name}"`, `"${p.demandLabel}"`, p.stock, p.avgOutflow, p.maxDrop, `"${p.calcNote}"`, p.qty]));
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Pedido_Demanda_Unitas_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    }
+
+    async function clearAllData() {
+      state = { updatedAt: Date.now(), snapshots: [], fallas: [] };
+      customPedidoQty = {};
+      localStorage.removeItem(STORAGE_KEY);
+      syncDateSelectors(true);
+      renderAll();
+      await pushToCloud();
+    }
+
+    window.addEventListener('focus', () => pullFromCloud(false));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') pullFromCloud(false);
+    });
+    setInterval(() => pullFromCloud(false), 30000);
+
+    function initApp() {
+      makeElementDraggable(
+        document.getElementById('floatingSearchFab'),
+        document.getElementById('floatingSearchFab'),
+        true
+      );
+      makeElementDraggable(
+        document.getElementById('floatingSearchBox'),
+        document.getElementById('floatingSearchHeader')
+      );
+
+      updateCloudBadge();
+      syncDateSelectors(true);
+      renderAll();
+      if (cloudCfg.token && cloudCfg.gistId) {
+        pullFromCloud(false);
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+
+  <!-- Botón Flotante Movible para Buscador Rápido -->
+  <button
+    id="floatingSearchFab"
+    type="button"
+    onclick="handleFabClick(event)"
+    title="Buscador rápido de disponibilidad (arrastrable)"
+    class="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 bg-[#165B33] hover:bg-[#0F4526] text-white text-xs font-semibold px-4 py-3 rounded-full shadow-lg border border-emerald-400/30 cursor-grab active:cursor-grabbing select-none touch-none"
+  >
+    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35"/></svg>
+    <span>Buscar Marca / Stock</span>
+  </button>
+
+  <!-- Ventana Flotante Movible de Consulta Rápida -->
+  <div
+    id="floatingSearchBox"
+    class="fixed bottom-20 right-4 sm:right-6 z-50 hidden w-[92vw] max-w-md bg-white rounded-2xl shadow-2xl border border-stone-300 overflow-hidden flex flex-col max-h-[75vh]"
+  >
+    <!-- Barra superior arrastrable -->
+    <div
+      id="floatingSearchHeader"
+      class="bg-[#141E1B] text-white px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-move select-none touch-none"
+      title="Arrastra para mover este buscador"
+    >
+      <div class="flex items-center gap-2 min-w-0">
+        <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35"/></svg>
+        <span class="text-xs font-semibold truncate">Buscador Rápido (Movible)</span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span id="catalogSearchCutInfo" class="text-[10px] text-emerald-300 font-medium hidden sm:inline"></span>
+        <button type="button" onclick="toggleFloatingSearch(false)" class="text-stone-300 hover:text-white text-base font-bold leading-none px-1.5" title="Cerrar">&times;</button>
+      </div>
+    </div>
+
+    <!-- Controles de búsqueda -->
+    <div class="p-3 bg-stone-50 border-b border-stone-200 space-y-2">
+      <div class="relative">
+        <input
+          id="catalogSearchInput"
+          type="text"
+          oninput="renderCatalogSearch()"
+          placeholder="Medicamento, principio activo, mg o marca..."
+          class="w-full text-xs border border-stone-300 rounded-lg pl-8 pr-7 py-2 bg-white text-[#141E1B] focus:outline-none focus:ring-2 focus:ring-[#165B33]"
+        />
+        <svg class="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-2.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35"/></svg>
+        <button type="button" onclick="clearCatalogSearch()" title="Limpiar" class="text-xs text-stone-400 hover:text-stone-700 absolute right-2 top-1.5 font-bold">&times;</button>
+      </div>
+      <div class="flex items-center justify-between gap-2 text-[11px]">
+        <label class="inline-flex items-center gap-1.5 font-medium text-[#141E1B] cursor-pointer">
+          <input id="catalogOnlyAvailable" type="checkbox" onchange="renderCatalogSearch()" class="rounded text-[#165B33] focus:ring-[#165B33]" />
+          <span>Solo con existencia (&gt; 0)</span>
+        </label>
+        <span id="catalogSearchSummary" class="text-stone-500 truncate"></span>
+      </div>
+    </div>
+
+    <!-- Resultados compactos -->
+    <div class="overflow-y-auto flex-1 divide-y divide-stone-100" id="tbodyBuscador"></div>
+  </div>
+
+</body>
+</html>
