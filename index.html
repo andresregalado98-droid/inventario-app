@@ -2277,6 +2277,339 @@
 
     <div class="overflow-y-auto flex-1 divide-y divide-stone-100" id="tbodyBuscador"></div>
   </div>
+<!-- INICIO: BLOQUE MEJORADO DE SYNC GIST, DIAGNOSTICO Y RESPALDO JSON -->
+<style>
+  #unitas-sync-tools {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .unitas-tool-btn {
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .unitas-tool-btn:hover {
+    background: #f1f5f9;
+  }
+  .unitas-tool-btn.primary {
+    border-color: #15803d;
+    background: #f0fdf4;
+    color: #166534;
+  }
+  #unitas-diag-msg {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #b91c1c;
+    word-break: break-word;
+  }
+</style>
+
+<script>
+(function () {
+  if (window.__unitasBridgeV2Loaded) return;
+  window.__unitasBridgeV2Loaded = true;
+
+  function findStatusNode() {
+    return (
+      document.querySelector('[id*="syncStatus"], [id*="cloudStatus"], .sync-status') ||
+      Array.from(document.querySelectorAll('span, div, button, p')).find((el) =>
+        /sin conexión|sincronizado|error al subir/i.test((el.textContent || '').trim())
+      )
+    );
+  }
+
+  function showDiag(text, isOk = false) {
+    const statusEl = findStatusNode();
+    if (statusEl) {
+      statusEl.textContent = text;
+      statusEl.style.color = isOk ? '#15803d' : '#b91c1c';
+    }
+    let diag = document.getElementById('unitas-diag-msg');
+    if (!diag && statusEl && statusEl.parentNode) {
+      diag = document.createElement('div');
+      diag.id = 'unitas-diag-msg';
+      statusEl.parentNode.appendChild(diag);
+    }
+    if (diag) {
+      diag.textContent = text;
+      diag.style.color = isOk ? '#15803d' : '#b91c1c';
+    }
+  }
+
+  function getStorageKey() {
+    if (typeof window.STORAGE_KEY === 'string' && window.STORAGE_KEY) return window.STORAGE_KEY;
+    try {
+      if (typeof STORAGE_KEY === 'string' && STORAGE_KEY) return STORAGE_KEY;
+    } catch (_) {}
+    return 'unity_unitas_historial_v2';
+  }
+
+  function getCloudCfg() {
+    try {
+      if (window.cloudCfg && typeof window.cloudCfg === 'object') return window.cloudCfg;
+    } catch (_) {}
+    try {
+      if (typeof cloudCfg !== 'undefined' && cloudCfg && typeof cloudCfg === 'object') return cloudCfg;
+    } catch (_) {}
+    const cfgKeys = ['unity_unitas_cloud_cfg_v1', 'cloudCfg', 'unitas_cloud_cfg'];
+    for (const k of cfgKeys) {
+      try {
+        const raw = localStorage.getItem(k);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && (parsed.token || parsed.gistId)) return parsed;
+        }
+      } catch (_) {}
+    }
+    return { token: '', gistId: '' };
+  }
+
+  function getCurrentAppState() {
+    try {
+      if (window.state && typeof window.state === 'object') return window.state;
+    } catch (_) {}
+    try {
+      if (typeof state !== 'undefined' && state && typeof state === 'object') return state;
+    } catch (_) {}
+    try {
+      const raw = localStorage.getItem(getStorageKey());
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return { updatedAt: Date.now(), snapshots: [], fallas: [] };
+  }
+
+  function refreshUI(nextState, statusLabel = 'Sincronizado') {
+    const normalized = {
+      updatedAt: typeof nextState.updatedAt === 'number' ? nextState.updatedAt : Date.now(),
+      snapshots: Array.isArray(nextState.snapshots) ? nextState.snapshots : [],
+      fallas: Array.isArray(nextState.fallas) ? nextState.fallas : []
+    };
+
+    try { window.state = normalized; } catch (_) {}
+    try { if (typeof state !== 'undefined') state = normalized; } catch (_) {}
+
+    localStorage.setItem(getStorageKey(), JSON.stringify(normalized));
+
+    try {
+      if (typeof window.syncDateSelectors === 'function') window.syncDateSelectors(true);
+      else if (typeof syncDateSelectors === 'function') syncDateSelectors(true);
+    } catch (_) {}
+
+    try {
+      if (typeof window.renderAll === 'function') window.renderAll();
+      else if (typeof renderAll === 'function') renderAll();
+    } catch (_) {}
+
+    showDiag(
+      `${statusLabel} (${normalized.snapshots.length} cortes, ${normalized.fallas.length} fallas)`,
+      true
+    );
+  }
+
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = async function (resource, init) {
+    const url = typeof resource === 'string' ? resource : (resource && resource.url) || '';
+    try {
+      const response = await nativeFetch(resource, init);
+      if (url.includes('api.github.com/gists/') && !response.ok) {
+        let ghMsg = '';
+        try {
+          const cloneJson = await response.clone().json();
+          ghMsg = cloneJson && cloneJson.message ? ` - ${cloneJson.message}` : '';
+        } catch (_) {}
+        showDiag(`GitHub HTTP ${response.status}${ghMsg}`, false);
+      }
+      return response;
+    } catch (err) {
+      if (url.includes('api.github.com/gists/')) {
+        showDiag(`Error red GitHub: ${(err && err.message) || err}`, false);
+      }
+      throw err;
+    }
+  };
+
+  async function forcePullFromGist() {
+    const cfg = getCloudCfg();
+    if (!cfg.gistId || !cfg.token) {
+      showDiag('Falta Token o ID de Gist en Nube', false);
+      return;
+    }
+    showDiag('Descargando Gist...', false);
+    const res = await nativeFetch(
+      `https://api.github.com/gists/${encodeURIComponent(cfg.gistId.trim())}?t=${Date.now()}`,
+      {
+        headers: {
+          Authorization: `Bearer ${cfg.token.trim()}`,
+          Accept: 'application/vnd.github+json'
+        }
+      }
+    );
+    if (!res.ok) {
+      let msg = '';
+      try { const j = await res.json(); msg = j.message || ''; } catch (_) {}
+      showDiag(`Error al leer Gist (${res.status}): ${msg}`, false);
+      return;
+    }
+    const gist = await res.json();
+    const fileObj =
+      (gist.files && gist.files['unity_unitas_sync.json']) ||
+      Object.values((gist && gist.files) || {})[0];
+    if (!fileObj || !fileObj.content) {
+      showDiag('El Gist no tiene contenido en unity_unitas_sync.json', false);
+      return;
+    }
+    const parsed = JSON.parse(fileObj.content);
+    refreshUI(parsed, 'Forzado desde Gist');
+  }
+
+  async function forcePushToGist() {
+    const cfg = getCloudCfg();
+    if (!cfg.gistId || !cfg.token) {
+      showDiag('Falta Token o ID de Gist en Nube', false);
+      return;
+    }
+    const current = getCurrentAppState();
+    current.updatedAt = Date.now();
+    showDiag('Subiendo a Gist...', false);
+    const res = await nativeFetch(
+      `https://api.github.com/gists/${encodeURIComponent(cfg.gistId.trim())}`,
+      {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${cfg.token.trim()}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          files: {
+            'unity_unitas_sync.json': {
+              content: JSON.stringify(current)
+            }
+          }
+        })
+      }
+    );
+    if (!res.ok) {
+      let msg = '';
+      try { const j = await res.json(); msg = j.message || ''; } catch (_) {}
+      showDiag(`Error al subir Gist (${res.status}): ${msg}`, false);
+      return;
+    }
+    localStorage.setItem(getStorageKey(), JSON.stringify(current));
+    showDiag(
+      `Subido a Gist OK (${(current.snapshots || []).length} cortes, ${(current.fallas || []).length} fallas)`,
+      true
+    );
+  }
+
+  function exportStateFile() {
+    const current = getCurrentAppState();
+    const jsonText = JSON.stringify(current, null, 2);
+    const blob = new Blob([jsonText], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const fecha = new Date().toISOString().slice(0, 10);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `farmacia_unitas_respaldo_${fecha}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showDiag('Respaldo JSON descargado', true);
+  }
+
+  function mountControls() {
+    if (document.getElementById('unitas-sync-tools')) return;
+
+    const syncBtn =
+      document.querySelector('button[onclick*="pullFromCloud"], button[onclick*="sync"], #syncBtn') ||
+      Array.from(document.querySelectorAll('button')).find((b) =>
+        /^\s*sync\s*$/i.test((b.textContent || '').trim())
+      );
+
+    const anchor = syncBtn || document.body.firstElementChild;
+    if (!anchor || !anchor.parentNode) return;
+
+    const wrap = document.createElement('span');
+    wrap.id = 'unitas-sync-tools';
+
+    const btnPull = document.createElement('button');
+    btnPull.type = 'button';
+    btnPull.className = 'unitas-tool-btn primary';
+    btnPull.textContent = 'Forzar Gist';
+    btnPull.addEventListener('click', () => forcePullFromGist().catch((e) => showDiag(e.message || e, false)));
+
+    const btnPush = document.createElement('button');
+    btnPush.type = 'button';
+    btnPush.className = 'unitas-tool-btn';
+    btnPush.textContent = 'Subir Gist';
+    btnPush.addEventListener('click', () => forcePushToGist().catch((e) => showDiag(e.message || e, false)));
+
+    const btnExport = document.createElement('button');
+    btnExport.type = 'button';
+    btnExport.className = 'unitas-tool-btn';
+    btnExport.textContent = 'Exportar JSON';
+    btnExport.addEventListener('click', exportStateFile);
+
+    const btnImport = document.createElement('button');
+    btnImport.type = 'button';
+    btnImport.className = 'unitas-tool-btn';
+    btnImport.textContent = 'Importar JSON';
+
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = '.json,application/json';
+    fileInput.style.display = 'none';
+
+    fileInput.addEventListener('change', async (ev) => {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      try {
+        const parsed = JSON.parse(await f.text());
+        refreshUI(parsed && parsed.state ? parsed.state : parsed, 'Importado JSON');
+      } catch (err) {
+        showDiag(`Error al leer JSON: ${(err && err.message) || err}`, false);
+        alert('No se pudo importar el JSON: ' + ((err && err.message) || err));
+      } finally {
+        fileInput.value = '';
+      }
+    });
+
+    btnImport.addEventListener('click', () => fileInput.click());
+
+    wrap.appendChild(btnPull);
+    wrap.appendChild(btnPush);
+    wrap.appendChild(btnExport);
+    wrap.appendChild(btnImport);
+    wrap.appendChild(fileInput);
+
+    if (syncBtn) {
+      syncBtn.insertAdjacentElement('afterend', wrap);
+    } else {
+      anchor.parentNode.appendChild(wrap);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountControls);
+  } else {
+    mountControls();
+  }
+})();
+</script>
+<!-- FIN: BLOQUE MEJORADO DE SYNC GIST, DIAGNOSTICO Y RESPALDO JSON -->
 
 </body>
 </html>
