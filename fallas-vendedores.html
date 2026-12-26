@@ -3,111 +3,120 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Listado de Fallas (30-40/día) | Farmacia Unitas Norte, C.A.</title>
+  <title>Planilla de Fallas | Farmacia Unitas Norte, C.A.</title>
   <style>
     :root { --bg: #f4f6f5; --card: #ffffff; --green: #165B33; --green-dark: #0f4526; --border: #dfe5e2; --text: #141E1B; --muted: #5a6b65; --red: #dc2626; }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; display: flex; justify-content: center; }
-    .wrap { width: 100%; max-width: 820px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); margin-bottom: 14px; }
-    .head-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
+    .wrap { max-width: 1020px; margin: 0 auto; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); margin-bottom: 12px; }
+    .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
     h1 { font-size: 18px; margin: 0; }
-    .sub { font-size: 12.5px; color: var(--muted); margin: 4px 0 14px; }
-    label { display: block; font-size: 12px; font-weight: 600; margin: 8px 0 4px; }
-    input, select, textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 13.5px; background: #fff; }
-    .grid-top { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    @media (max-width: 640px) { .grid-top { grid-template-columns: 1fr; } }
-    textarea.bulk { min-height: 360px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; line-height: 1.5; resize: vertical; }
-    .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--muted); }
-    .pill { background: #e8eeeb; color: var(--text); padding: 3px 9px; border-radius: 999px; font-weight: 600; }
-    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
-    .btn { padding: 11px 16px; border: none; border-radius: 9px; font-size: 14px; font-weight: 600; cursor: pointer; background: var(--green); color: #fff; flex: 1; min-width: 220px; }
+    .sub { font-size: 12.5px; color: var(--muted); margin: 2px 0 0; }
+    .controls { display: grid; grid-template-columns: 165px 1fr 180px auto; gap: 10px; align-items: end; }
+    @media (max-width: 780px) { .controls { grid-template-columns: 1fr 1fr; } }
+    label { display: block; font-size: 11.5px; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
+    input, select { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; background: #fff; }
+    .btn { padding: 9px 14px; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; background: var(--green); color: #fff; }
     .btn:hover { background: var(--green-dark); }
-    .btn-sec { background: #e8eeeb; color: var(--text); flex: 0 0 auto; }
+    .btn-sec { background: #e8eeeb; color: var(--text); }
+    .btn-sec:hover { background: #dce4e0; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; max-height: 62vh; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th { position: sticky; top: 0; background: #eef3f0; color: var(--text); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.03em; padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; z-index: 2; }
+    tbody td { border-bottom: 1px solid #edf1ef; padding: 4px 5px; }
+    tbody tr:hover { background: #f8fbf9; }
+    .num { width: 44px; text-align: center; color: var(--muted); font-weight: 600; font-size: 12px; }
+    td input, td select { padding: 6px 8px; border-radius: 6px; font-size: 13px; }
+    .footer-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; }
+    .pill { background: #e6f4ea; color: var(--green); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
     .status { font-size: 12.5px; margin-top: 10px; padding: 9px 12px; border-radius: 8px; display: none; }
     .ok { display: block; background: #e6f4ea; color: var(--green); }
     .err { display: block; background: #fee2e2; color: var(--red); }
-    .item { border-top: 1px solid var(--border); padding: 7px 0; font-size: 13px; display: flex; justify-content: space-between; gap: 10px; }
-    .item:first-child { border-top: none; }
-    .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 99px; background: #f1f5f9; margin-left: 6px; }
-    .urg-alta { background: #fee2e2; color: #b91c1c; }
-    .urg-media { background: #fef3c7; color: #b45309; }
     details { font-size: 12.5px; color: var(--muted); }
     summary { cursor: pointer; font-weight: 600; color: var(--text); }
-    .cfg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    @media (max-width: 640px) { .cfg-grid { grid-template-columns: 1fr; } }
+    .cfg-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; margin-top: 8px; }
+    @media (max-width: 700px) { .cfg-grid { grid-template-columns: 1fr; } }
+    .hist-row { border-top: 1px solid var(--border); padding: 7px 0; font-size: 12.5px; }
+    .hist-row:first-child { border-top: none; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="card">
-      <div class="head-row">
-        <h1>Listado Diario de Fallas (Carga Larga)</h1>
-        <span class="pill" id="contadorLineas">0 líneas detectadas</span>
+      <div class="top-bar">
+        <div>
+          <h1>Planilla Diaria de Fallas</h1>
+          <p class="sub">Farmacia Unitas Norte, C.A. · RIF J-29812088-6 · Formato grilla (40 filas iniciales)</p>
+        </div>
+        <span class="pill" id="contadorActivas">0 fallas listas</span>
       </div>
-      <p class="sub">Farmacia Unitas Norte, C.A. · RIF J-29812088-6 · Escribe o pega 1 falla por línea (hasta 40+ al día)</p>
 
-      <div class="grid-top">
+      <div class="controls">
         <div>
           <label for="fecha">Fecha *</label>
           <input id="fecha" type="date" required />
         </div>
         <div>
           <label for="vendedor">Vendedor / Turno</label>
-          <input id="vendedor" type="text" placeholder="Ej: Mostrador 1 / Turno Tarde" />
+          <input id="vendedor" type="text" placeholder="Ej: Mostrador 1 / Turno Mañana" />
         </div>
         <div>
-          <label for="urgencia">Prioridad por defecto</label>
-          <select id="urgencia">
-            <option value="Alta">Alta (Agotado / Alta rotación)</option>
-            <option value="Media" selected>Media (Reponer pronto)</option>
-            <option value="Baja">Baja (Próximo pedido)</option>
+          <label for="urgenciaDefault">Prioridad inicial</label>
+          <select id="urgenciaDefault">
+            <option value="Alta">Alta</option>
+            <option value="Media" selected>Media</option>
+            <option value="Baja">Baja</option>
           </select>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-sec" id="btnAddRows">+10 filas</button>
+          <button type="button" class="btn btn-sec" id="btnClearRows">Vaciar</button>
         </div>
       </div>
 
-      <label for="listadoFallas">Listado de fallas (1 por línea)</label>
-      <textarea
-        id="listadoFallas"
-        class="bulk"
-        placeholder="Ejemplos (puedes mezclar formatos o pegar desde Excel):
-Losartan 50 mg x 30 | 2 | Calox | Alta | 3 clientes hoy
-Atamel Forte 650 mg | 1
-Amoxicilina 500 mg capsulas | 3 | Genven
-Omeprazol 20 mg | 2 | Nota: solo queda 1 caja"
-      ></textarea>
-
-      <div class="toolbar">
-        <span>Formato rápido: <strong>Producto | Cantidad | Lab/Presentación | Prioridad | Nota</strong> (si solo escribes el nombre, toma cantidad 1 y la prioridad de arriba).</span>
-        <button type="button" class="btn-sec" style="padding:5px 10px;border-radius:7px;border:none;cursor:pointer;" id="btnLimpiarTexto">Limpiar listado</button>
+      <div class="table-wrap" style="margin-top:12px;">
+        <table>
+          <thead>
+            <tr>
+              <th class="num">#</th>
+              <th style="min-width:290px;">Producto / Principio Activo</th>
+              <th style="min-width:170px;">Lab / Presentación</th>
+              <th style="width:120px;">Prioridad</th>
+              <th style="min-width:210px;">Nota</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyGrid"></tbody>
+        </table>
       </div>
 
-      <div class="actions">
-        <button class="btn" id="btnEnviar" type="button">Enviar Todas las Fallas al Inventario</button>
+      <div class="footer-bar">
+        <span class="sub">Tip: presiona <strong>Enter</strong> en el nombre para bajar directo a la siguiente fila.</span>
+        <button type="button" class="btn" id="btnEnviar">Enviar Planilla al Inventario</button>
       </div>
       <div id="statusBox" class="status"></div>
     </div>
 
     <div class="card">
       <details>
-        <summary>Configuración de Nube (solo primera vez en esta PC)</summary>
+        <summary>Configuración de Nube (GitHub Gist)</summary>
         <div class="cfg-grid">
           <div>
             <label for="ghToken">GitHub Token (permiso: gist)</label>
             <input id="ghToken" type="password" placeholder="ghp_..." />
           </div>
           <div>
-            <label for="ghGistId">ID del Gist del Inventario</label>
+            <label for="ghGistId">ID del Gist</label>
             <input id="ghGistId" type="text" placeholder="Ej: a1b2c3d4..." />
           </div>
+          <button type="button" class="btn btn-sec" id="btnGuardarCfg">Guardar</button>
         </div>
-        <button class="btn btn-sec" id="btnGuardarCfg" type="button" style="margin-top:10px;">Guardar Configuración</button>
       </details>
     </div>
 
     <div class="card">
-      <h1 style="font-size:15px;margin-bottom:8px;">Últimas fallas enviadas (este equipo)</h1>
-      <div id="listaHoy" class="sub" style="margin:0;">Sin reportes todavía.</div>
+      <h2 style="font-size:15px;margin:0 0 8px;">Últimos envíos de este equipo</h2>
+      <div id="historialBox" class="sub">Sin envíos todavía.</div>
     </div>
   </div>
 
@@ -116,6 +125,7 @@ Omeprazol 20 mg | 2 | Nota: solo queda 1 caja"
     const HIST_KEY = 'unitas_fallas_pc_hist_v1';
     const QUEUE_KEY = 'unitas_fallas_pc_queue_v1';
     const GIST_FILE = 'unity_unitas_sync.json';
+    const INITIAL_ROWS = 40;
 
     const el = (id) => document.getElementById(id);
 
@@ -128,6 +138,92 @@ Omeprazol 20 mg | 2 | Nota: solo queda 1 caja"
       const box = el('statusBox');
       box.textContent = msg;
       box.className = 'status ' + (isError ? 'err' : 'ok');
+    }
+
+    function createRow(index, defaultUrg = 'Media') {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="num">${index}</td>
+        <td><input type="text" class="f-name" placeholder="Escribe producto..." /></td>
+        <td><input type="text" class="f-pres" placeholder="Lab / caja" /></td>
+        <td>
+          <select class="f-urg">
+            <option value="Alta" ${defaultUrg === 'Alta' ? 'selected' : ''}>Alta</option>
+            <option value="Media" ${defaultUrg === 'Media' ? 'selected' : ''}>Media</option>
+            <option value="Baja" ${defaultUrg === 'Baja' ? 'selected' : ''}>Baja</option>
+          </select>
+        </td>
+        <td><input type="text" class="f-nota" placeholder="Observación" /></td>
+      `;
+
+      const nameInp = tr.querySelector('.f-name');
+      nameInp.addEventListener('input', updateCounter);
+      nameInp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const nextRow = tr.nextElementSibling;
+          if (nextRow) {
+            nextRow.querySelector('.f-name').focus();
+          } else {
+            addRows(10);
+            tr.nextElementSibling?.querySelector('.f-name').focus();
+          }
+        }
+      });
+
+      return tr;
+    }
+
+    function addRows(count) {
+      const tbody = el('tbodyGrid');
+      const urg = el('urgenciaDefault').value || 'Media';
+      const current = tbody.children.length;
+      for (let i = 1; i <= count; i++) {
+        tbody.appendChild(createRow(current + i, urg));
+      }
+      updateCounter();
+    }
+
+    function clearRows() {
+      const tbody = el('tbodyGrid');
+      tbody.innerHTML = '';
+      addRows(INITIAL_ROWS);
+      updateCounter();
+    }
+
+    function collectRows() {
+      const fecha = el('fecha').value || hoyISO();
+      const vendedor = el('vendedor').value.trim() || 'Mostrador';
+      const baseTs = Date.now();
+      const items = [];
+
+      el('tbodyGrid').querySelectorAll('tr').forEach((tr, idx) => {
+        const name = tr.querySelector('.f-name').value.trim();
+        if (!name) return;
+        const presentacion = tr.querySelector('.f-pres').value.trim();
+        const urgencia = tr.querySelector('.f-urg').value || 'Media';
+        const nota = tr.querySelector('.f-nota').value.trim();
+
+        items.push({
+          id: `fal-${baseTs}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+          fecha,
+          name,
+          qty: 1,
+          presentacion,
+          urgencia,
+          nota,
+          vendedor,
+          origen: 'PC-Planilla',
+          updatedAt: baseTs + idx
+        });
+      });
+
+      return items;
+    }
+
+    function updateCounter() {
+      const n = collectRows().length;
+      el('contadorActivas').textContent = `${n} ${n === 1 ? 'falla lista' : 'fallas listas'}`;
     }
 
     function loadCfg() {
@@ -147,94 +243,24 @@ Omeprazol 20 mg | 2 | Nota: solo queda 1 caja"
       };
       localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
       showStatus('Configuración guardada en esta computadora.');
-      return cfg;
     }
 
-    function normalizarUrgencia(val, fallback) {
-      const s = (val || '').trim().toLowerCase();
-      if (s.startsWith('alt')) return 'Alta';
-      if (s.startsWith('med')) return 'Media';
-      if (s.startsWith('baj')) return 'Baja';
-      return fallback;
-    }
-
-    function parsearListado(rawText, fecha, vendedor, urgenciaDefault, baseTs) {
-      const lines = rawText
-        .split(/\r?\n/)
-        .map((l) => l.replace(/^\s*(?:\d+[\).\-\s]+|[•*\-]\s+)/, '').trim())
-        .filter(Boolean);
-
-      return lines.map((line, idx) => {
-        const sep = line.includes('|') ? '|' : (line.includes('\t') ? '\t' : null);
-        let name = line;
-        let qty = 1;
-        let presentacion = '';
-        let urgencia = urgenciaDefault;
-        let nota = '';
-
-        if (sep) {
-          const parts = line.split(sep).map((p) => p.trim());
-          name = parts[0] || '';
-          const parsedQty = parseInt((parts[1] || '').replace(/[^\d]/g, ''), 10);
-          if (!Number.isNaN(parsedQty) && parsedQty > 0) qty = parsedQty;
-          presentacion = parts[2] || '';
-          urgencia = normalizarUrgencia(parts[3], urgenciaDefault);
-          nota = parts.slice(4).join(' · ');
-        } else {
-          const tailQty = line.match(/^(.*?)\s+(?:x|×)?(\d{1,3})$/i);
-          if (tailQty && tailQty[1].trim().length >= 2) {
-            name = tailQty[1].trim();
-            qty = Math.max(1, parseInt(tailQty[2], 10) || 1);
-          }
-        }
-
-        return {
-          id: `fal-${baseTs}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
-          fecha,
-          name,
-          qty,
-          presentacion,
-          urgencia,
-          nota,
-          vendedor,
-          origen: 'PC-Listado',
-          updatedAt: baseTs + idx
-        };
-      }).filter((item) => item.name.length > 0);
-    }
-
-    function actualizarContador() {
-      const fecha = el('fecha').value || hoyISO();
-      const vendedor = el('vendedor').value.trim() || 'Mostrador';
-      const urg = el('urgencia').value;
-      const items = parsearListado(el('listadoFallas').value, fecha, vendedor, urg, Date.now());
-      el('contadorLineas').textContent = `${items.length} ${items.length === 1 ? 'falla detectada' : 'fallas detectadas'}`;
-    }
-
-    function renderHoy() {
+    function renderHistorial() {
       const list = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
-      const box = el('listaHoy');
+      const box = el('historialBox');
       if (!list.length) {
-        box.textContent = 'Sin reportes todavía.';
+        box.textContent = 'Sin envíos todavía.';
         return;
       }
-      box.innerHTML = list.slice(0, 40).map((f) => {
-        const cls = f.urgencia === 'Alta' ? 'urg-alta' : (f.urgencia === 'Media' ? 'urg-media' : '');
-        const estado = f.pendiente ? ' · Pendiente de red' : '';
-        return `<div class="item">
-          <div>
-            <strong>${f.name}</strong> (x${f.qty})
-            <span class="badge ${cls}">${f.urgencia}</span>
-            <div style="color:#5a6b65;font-size:12px;">${f.fecha || hoyISO()} · ${f.presentacion ? f.presentacion + ' · ' : ''}${f.vendedor || 'Mostrador'}${f.nota ? ' · ' + f.nota : ''}${estado}</div>
-          </div>
-        </div>`;
-      }).join('');
+      box.innerHTML = list.slice(0, 40).map((f) =>
+        `<div class="hist-row"><strong>${f.name}</strong> · ${f.urgencia} · ${f.fecha || hoyISO()} · ${f.vendedor || 'Mostrador'}${f.pendiente ? ' · <em>Pendiente</em>' : ''}</div>`
+      ).join('');
     }
 
     async function pushFallasToGist(nuevasFallas) {
       const cfg = loadCfg();
       if (!cfg.token || !cfg.gistId) {
-        throw new Error('Falta configurar el Token o el ID del Gist abajo.');
+        throw new Error('Configura el Token y el ID del Gist en la sección de nube.');
       }
 
       const headers = {
@@ -249,97 +275,70 @@ Omeprazol 20 mg | 2 | Nota: solo queda 1 caja"
       const raw = gistJson.files?.[GIST_FILE]?.content;
       const remoteObj = raw ? JSON.parse(raw) : { updatedAt: Date.now(), snapshots: [], fallas: [] };
 
-      const existentes = Array.isArray(remoteObj.fallas) ? remoteObj.fallas : [];
       const mapa = new Map();
-      for (const f of [...existentes, ...nuevasFallas]) {
-        if (!f || f.id == null) continue;
-        mapa.set(String(f.id), f);
+      for (const f of [...(remoteObj.fallas || []), ...nuevasFallas]) {
+        if (f && f.id != null) mapa.set(String(f.id), f);
       }
 
-      const payload = {
-        ...remoteObj,
-        updatedAt: Date.now(),
-        fallas: Array.from(mapa.values())
-      };
-
+      const payload = { ...remoteObj, updatedAt: Date.now(), fallas: Array.from(mapa.values()) };
       const resPatch = await fetch(`https://api.github.com/gists/${encodeURIComponent(cfg.gistId)}`, {
         method: 'PATCH',
         headers,
-        body: JSON.stringify({
-          files: {
-            [GIST_FILE]: { content: JSON.stringify(payload) }
-          }
-        })
+        body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify(payload) } } })
       });
       if (!resPatch.ok) throw new Error(`HTTP ${resPatch.status} al guardar en el Gist.`);
     }
 
-    async function enviarListado() {
-      const fecha = el('fecha').value || hoyISO();
-      const vendedor = el('vendedor').value.trim() || 'Mostrador';
-      const urgenciaDefault = el('urgencia').value;
-      const nuevas = parsearListado(el('listadoFallas').value, fecha, vendedor, urgenciaDefault, Date.now());
-
-      if (!nuevas.length) {
-        showStatus('Escribe o pega al menos una falla en el listado.', true);
+    async function enviarPlanilla() {
+      const items = collectRows();
+      if (!items.length) {
+        showStatus('Completa al menos una fila con el nombre del producto.', true);
         return;
       }
 
       const cfg = loadCfg();
-      cfg.lastVendedor = vendedor;
+      cfg.lastVendedor = el('vendedor').value.trim() || 'Mostrador';
       localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
 
       const btn = el('btnEnviar');
       btn.disabled = true;
-      btn.textContent = `Enviando ${nuevas.length} fallas...`;
+      btn.textContent = `Enviando ${items.length}...`;
 
       const hist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
       const queue = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
 
       try {
-        await pushFallasToGist([...queue, ...nuevas]);
+        await pushFallasToGist([...queue, ...items]);
         localStorage.setItem(QUEUE_KEY, '[]');
-        hist.unshift(...nuevas.map((f) => ({ ...f, pendiente: false })));
+        hist.unshift(...items.map((f) => ({ ...f, pendiente: false })));
         localStorage.setItem(HIST_KEY, JSON.stringify(hist.slice(0, 200)));
-        el('listadoFallas').value = '';
-        actualizarContador();
-        showStatus(`Enviadas ${nuevas.length} fallas (${fecha}) al inventario.`);
+        clearRows();
+        showStatus(`Enviadas ${items.length} fallas al Gist.`);
       } catch (err) {
-        queue.push(...nuevas);
+        queue.push(...items);
         localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
-        hist.unshift(...nuevas.map((f) => ({ ...f, pendiente: true })));
+        hist.unshift(...items.map((f) => ({ ...f, pendiente: true })));
         localStorage.setItem(HIST_KEY, JSON.stringify(hist.slice(0, 200)));
-        showStatus(`Guardadas ${nuevas.length} fallas en cola local (${err.message}). Se enviarán al volver la red.`, true);
+        showStatus(`Guardadas ${items.length} en cola local (${err.message}).`, true);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Enviar Todas las Fallas al Inventario';
-        renderHoy();
+        btn.textContent = 'Enviar Planilla al Inventario';
+        renderHistorial();
       }
     }
 
+    el('btnAddRows').addEventListener('click', () => addRows(10));
+    el('btnClearRows').addEventListener('click', clearRows);
     el('btnGuardarCfg').addEventListener('click', saveCfg);
-    el('btnEnviar').addEventListener('click', enviarListado);
-    el('listadoFallas').addEventListener('input', actualizarContador);
-    el('btnLimpiarTexto').addEventListener('click', () => {
-      el('listadoFallas').value = '';
-      actualizarContador();
-      el('listadoFallas').focus();
-    });
-
-    window.addEventListener('online', async () => {
-      const queue = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
-      if (!queue.length) return;
-      try {
-        await pushFallasToGist(queue);
-        localStorage.setItem(QUEUE_KEY, '[]');
-        showStatus(`Se sincronizaron ${queue.length} falla(s) pendiente(s).`);
-      } catch (_) {}
+    el('btnEnviar').addEventListener('click', enviarPlanilla);
+    el('urgenciaDefault').addEventListener('change', () => {
+      const val = el('urgenciaDefault').value;
+      el('tbodyGrid').querySelectorAll('.f-urg').forEach((sel) => { sel.value = val; });
     });
 
     loadCfg();
-    actualizarContador();
-    renderHoy();
+    addRows(INITIAL_ROWS);
+    renderHistorial();
   </script>
 </body>
 </html>
-
