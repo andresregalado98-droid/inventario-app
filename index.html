@@ -616,11 +616,13 @@
         }
 
         const nowTs = Date.now();
+        const fechaHoy = new Date().toISOString().slice(0, 10);
         items.forEach((producto, i) => {
           const cleanName = String(producto || '').trim();
           if (cleanName.length >= 2) {
             state.fallas.push({
               id: nowTs + i + Math.random(),
+              fecha: fechaHoy,
               name: cleanName,
               qty: 1,
               origen: 'OCR-Foto',
@@ -1173,6 +1175,7 @@
         });
 
         const nowTs = Date.now();
+        const fechaHoy = new Date().toISOString().slice(0, 10);
         const lines = result.data.text.split('\n').map(l => l.trim()).filter(l => l.length > 2);
         lines.forEach((line, i) => {
           const qtyMatch = line.match(/(\d+)\s*$/);
@@ -1181,6 +1184,7 @@
           if (cleanName.length >= 3) {
             state.fallas.push({
               id: nowTs + i + Math.random(),
+              fecha: fechaHoy,
               name: cleanName,
               qty,
               origen: 'OCR-Tesseract',
@@ -1207,8 +1211,10 @@
       if (!name) return;
 
       const nowTs = Date.now();
+      const fechaHoy = new Date().toISOString().slice(0, 10);
       state.fallas.push({
         id: nowTs + Math.random(),
+        fecha: fechaHoy,
         name,
         qty,
         origen: 'Manual',
@@ -1918,7 +1924,7 @@
           else if (f.status === 'en_stock') badge = `<span class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">Hay ${f.match.stock} en PDF</span>`;
           else badge = '<span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">No hallado en PDF</span>';
 
-          const metaLine = [f.vendedor, f.urgencia, f.presentacion, f.nota].filter(Boolean).join(' · ');
+          const metaLine = [f.fecha, f.vendedor, f.urgencia, f.presentacion, f.nota].filter(Boolean).join(' · ');
           const urgCls = f.urgencia === 'Alta'
             ? 'bg-rose-100 text-rose-700'
             : (f.urgencia === 'Media' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600');
@@ -2754,3 +2760,4 @@
 
 </body>
 </html>
+
