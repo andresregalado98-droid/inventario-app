@@ -308,6 +308,27 @@
 
       <!-- 3. Hoja de Fallas -->
       <div id="panel-fallas" class="p-4 hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="fallasBorrarFecha" class="text-xs font-semibold text-slate-700">Borrar fecha:</label>
+            <input type="date" id="fallasBorrarFecha" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-[#141E1B]" />
+            <button type="button" onclick="deleteFallasByDate()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">
+              Borrar por fecha
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="deleteSelectedFallas()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 transition">
+              Borrar seleccionados (<span id="selectedFallasCount">0</span>)
+            </button>
+            <button type="button" onclick="deleteFilteredFallas()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 transition">
+              Borrar filtrados
+            </button>
+            <button type="button" onclick="clearAllFallas()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white transition">
+              Vaciar todas
+            </button>
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-3">
             <h3 class="text-xs font-semibold uppercase text-slate-500">Foto de Hoja de Fallas</h3>
@@ -370,6 +391,9 @@
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="border-b border-slate-200 text-xs uppercase text-slate-400">
+                  <th class="py-2 px-2 w-8 text-center">
+                    <input id="selectAllFallasCb" type="checkbox" onchange="toggleSelectAllFallas(this.checked)" class="rounded text-[#165B33] focus:ring-[#165B33]" title="Seleccionar visibles" />
+                  </th>
                   <th class="py-2 px-3">Falla Anotada</th>
                   <th class="py-2 px-3 text-center">Cant.</th>
                   <th class="py-2 px-3">Comparación con Inventario</th>
@@ -466,6 +490,23 @@
     const GIST_FILENAME = 'unity_unitas_sync.json';
     const WORKER_FALLAS_URL = 'https://blue-mouse-3cb0.andres-regalado98.workers.dev';
 
+    function normalizeTombstones(rawList) {
+      if (!Array.isArray(rawList)) return [];
+      const map = new Map();
+      rawList.forEach(entry => {
+        if (!entry) return;
+        const id = typeof entry === 'string' ? entry : entry.id;
+        if (id == null) return;
+        const deletedAt = typeof entry === 'string' ? Date.now() : (entry.deletedAt || Date.now());
+        const key = String(id);
+        const prev = map.get(key);
+        if (!prev || deletedAt >= prev.deletedAt) {
+          map.set(key, { id: key, deletedAt });
+        }
+      });
+      return Array.from(map.values());
+    }
+
     function loadInitialState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -474,11 +515,12 @@
           return {
             updatedAt: parsed.updatedAt || 0,
             snapshots: Array.isArray(parsed.snapshots) ? parsed.snapshots : [],
-            fallas: Array.isArray(parsed.fallas) ? parsed.fallas : []
+            fallas: Array.isArray(parsed.fallas) ? parsed.fallas : [],
+            deletedFallasIds: normalizeTombstones(parsed.deletedFallasIds)
           };
         }
       } catch (e) {}
-      return { updatedAt: 0, snapshots: [], fallas: [] };
+      return { updatedAt: 0, snapshots: [], fallas: [], deletedFallasIds: [] };
     }
 
     function loadCloudConfig() {
@@ -493,6 +535,8 @@
     let state = loadInitialState();
     let cloudCfg = loadCloudConfig();
     let customPedidoQty = {};
+    let selectedFallasIds = new Set();
+    let lastEvaluatedFallas = [];
     let isSyncing = false;
     let pageSize = 25;
     let currentPages = { ventas: 1, criticos: 1, pedido: 1 };
@@ -859,16 +903,31 @@
             (remote.snapshots || []).forEach(s => mergedMap.set(`${s.isoDate}_${s.fileName}`, s));
             state.snapshots = Array.from(mergedMap.values()).sort((a, b) => a.isoDate.localeCompare(b.isoDate));
 
+            const mergedTombstones = normalizeTombstones([
+              ...(state.deletedFallasIds || []),
+              ...(remote.deletedFallasIds || [])
+            ]);
+            state.deletedFallasIds = mergedTombstones;
+            const tombMap = new Map(mergedTombstones.map(t => [String(t.id), t.deletedAt]));
+
             if (remoteHasFallas) {
               const fallasMap = new Map();
               (state.fallas || []).forEach(f => {
-                if (f && f.id != null) fallasMap.set(String(f.id), f);
+                if (f && f.id != null) {
+                  const id = String(f.id);
+                  const delAt = tombMap.get(id);
+                  if (delAt && delAt >= (f.updatedAt || 0)) return;
+                  fallasMap.set(id, f);
+                }
               });
               (remote.fallas || []).forEach(f => {
                 if (f && f.id != null) {
-                  const prev = fallasMap.get(String(f.id));
+                  const id = String(f.id);
+                  const delAt = tombMap.get(id);
+                  if (delAt && delAt >= (f.updatedAt || 0)) return;
+                  const prev = fallasMap.get(id);
                   if (!prev || (f.updatedAt || 0) >= (prev.updatedAt || 0)) {
-                    fallasMap.set(String(f.id), f);
+                    fallasMap.set(id, f);
                   }
                 }
               });
@@ -890,6 +949,7 @@
     }
 
     async function saveStateAndSync() {
+      state.deletedFallasIds = normalizeTombstones(state.deletedFallasIds);
       state.updatedAt = Date.now();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       await pushToCloud();
@@ -1225,10 +1285,85 @@
       await saveStateAndSync();
     }
 
-    async function removeFalla(id) {
-      state.fallas = state.fallas.filter(f => String(f.id) !== String(id));
+    function registerFallasTombstones(ids) {
+      const now = Date.now();
+      const prev = normalizeTombstones(state.deletedFallasIds);
+      const map = new Map(prev.map(t => [String(t.id), t]));
+      ids.forEach(id => {
+        if (id != null) map.set(String(id), { id: String(id), deletedAt: now });
+      });
+      state.deletedFallasIds = Array.from(map.values());
+    }
+
+    async function deleteFallasBatch(predicate, label) {
+      const current = Array.isArray(state.fallas) ? state.fallas : [];
+      const targets = current.filter(predicate);
+      if (!targets.length) {
+        alert(`No hay fallas para borrar (${label}).`);
+        return;
+      }
+      const ok = confirm(`¿Borrar ${targets.length} falla(s) (${label})? Se sincronizará con el Gist.`);
+      if (!ok) return;
+
+      const targetIds = new Set(targets.map(f => String(f.id)));
+      registerFallasTombstones(Array.from(targetIds));
+      state.fallas = current.filter(f => !targetIds.has(String(f.id)));
+      targetIds.forEach(id => selectedFallasIds.delete(id));
+
       renderAll();
       await saveStateAndSync();
+    }
+
+    async function removeFalla(id) {
+      const sid = String(id);
+      registerFallasTombstones([sid]);
+      state.fallas = state.fallas.filter(f => String(f.id) !== sid);
+      selectedFallasIds.delete(sid);
+      renderAll();
+      await saveStateAndSync();
+    }
+
+    function toggleSelectFalla(id, checked) {
+      const sid = String(id);
+      if (checked) selectedFallasIds.add(sid);
+      else selectedFallasIds.delete(sid);
+      updateSelectedFallasCounter();
+    }
+
+    function toggleSelectAllFallas(checked) {
+      lastEvaluatedFallas.forEach(f => {
+        const sid = String(f.id);
+        if (checked) selectedFallasIds.add(sid);
+        else selectedFallasIds.delete(sid);
+      });
+      renderAll();
+    }
+
+    function updateSelectedFallasCounter() {
+      const el = document.getElementById('selectedFallasCount');
+      if (el) el.textContent = String(selectedFallasIds.size);
+    }
+
+    async function deleteFallasByDate() {
+      const fecha = document.getElementById('fallasBorrarFecha')?.value;
+      if (!fecha) {
+        alert('Selecciona una fecha primero.');
+        return;
+      }
+      await deleteFallasBatch(f => (f.fecha || '').slice(0, 10) === fecha, `fecha ${fecha}`);
+    }
+
+    async function deleteSelectedFallas() {
+      await deleteFallasBatch(f => selectedFallasIds.has(String(f.id)), 'selección');
+    }
+
+    async function deleteFilteredFallas() {
+      const visibleIds = new Set(lastEvaluatedFallas.map(f => String(f.id)));
+      await deleteFallasBatch(f => visibleIds.has(String(f.id)), 'filtro actual');
+    }
+
+    async function clearAllFallas() {
+      await deleteFallasBatch(() => true, 'todas las fallas');
     }
 
     function classifyProductCategory(name, code) {
@@ -1917,8 +2052,19 @@
         : `<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">No hay productos en 0 unidades en el corte final seleccionado</td></tr>`;
       document.getElementById('paginationCriticos').innerHTML = renderPaginationBar('criticos', fCriticos.length);
 
-      document.getElementById('tbodyFallas').innerHTML = fallasEvaluated.length
-        ? fallasEvaluated.map(f => {
+      const fFallas = fallasEvaluated.filter(f => {
+        if (!search) return true;
+        const meta = `${f.name || ''} ${f.fecha || ''} ${f.vendedor || ''} ${f.presentacion || ''} ${f.nota || ''} ${f.urgencia || ''}`.toLowerCase();
+        return meta.includes(search);
+      });
+      lastEvaluatedFallas = fFallas;
+      const allVisibleSelected = fFallas.length > 0 && fFallas.every(f => selectedFallasIds.has(String(f.id)));
+      const selectAllCb = document.getElementById('selectAllFallasCb');
+      if (selectAllCb) selectAllCb.checked = allVisibleSelected;
+      updateSelectedFallasCounter();
+
+      document.getElementById('tbodyFallas').innerHTML = fFallas.length
+        ? fFallas.map(f => {
           let badge = '';
           if (f.status === 'agotado') badge = '<span class="text-xs px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">En Cero (0)</span>';
           else if (f.status === 'en_stock') badge = `<span class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">Hay ${f.match.stock} en PDF</span>`;
@@ -1928,9 +2074,13 @@
           const urgCls = f.urgencia === 'Alta'
             ? 'bg-rose-100 text-rose-700'
             : (f.urgencia === 'Media' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600');
+          const checkedAttr = selectedFallasIds.has(String(f.id)) ? 'checked' : '';
 
           return `
             <tr class="hover:bg-slate-50">
+              <td class="py-2.5 px-2 text-center">
+                <input type="checkbox" ${checkedAttr} onchange="toggleSelectFalla('${f.id}', this.checked)" class="rounded text-[#165B33] focus:ring-[#165B33]" />
+              </td>
               <td class="py-2.5 px-3 font-medium text-slate-800">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span>${f.name}</span>
@@ -1949,7 +2099,7 @@
               </td>
             </tr>`;
         }).join('')
-        : `<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">Sube una foto de la hoja de fallas o agrégala manualmente</td></tr>`;
+        : `<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">Sube una foto de la hoja de fallas o agrégala manualmente</td></tr>`;
 
       const fPedido = pedido.filter(p => matchCatAndSearch(p.name, p.code, p.category));
       const totalPagesPedido = Math.max(1, Math.ceil(fPedido.length / pageSize));
@@ -2235,8 +2385,9 @@
     }
 
     async function clearAllData() {
-      state = { updatedAt: Date.now(), snapshots: [], fallas: [] };
+      state = { updatedAt: Date.now(), snapshots: [], fallas: [], deletedFallasIds: [] };
       customPedidoQty = {};
+      selectedFallasIds.clear();
       localStorage.removeItem(STORAGE_KEY);
       syncDateSelectors(true);
       renderAll();
@@ -2440,14 +2591,15 @@
       const raw = localStorage.getItem(getStorageKey());
       if (raw) return JSON.parse(raw);
     } catch (_) {}
-    return { updatedAt: Date.now(), snapshots: [], fallas: [] };
+    return { updatedAt: Date.now(), snapshots: [], fallas: [], deletedFallasIds: [] };
   }
 
   function refreshUI(nextState, statusLabel = 'Sincronizado') {
     const normalized = {
       updatedAt: typeof nextState.updatedAt === 'number' ? nextState.updatedAt : Date.now(),
       snapshots: Array.isArray(nextState.snapshots) ? nextState.snapshots : [],
-      fallas: Array.isArray(nextState.fallas) ? nextState.fallas : []
+      fallas: Array.isArray(nextState.fallas) ? nextState.fallas : [],
+      deletedFallasIds: Array.isArray(nextState.deletedFallasIds) ? nextState.deletedFallasIds : []
     };
 
     try { window.state = normalized; } catch (_) {}
