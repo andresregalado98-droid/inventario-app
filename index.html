@@ -312,7 +312,6 @@
           <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-3">
             <h3 class="text-xs font-semibold uppercase text-slate-500">Foto de Hoja de Fallas</h3>
 
-            <!-- Botones directos: Tomar foto (cámara trasera) y Elegir de galería -->
             <div class="flex flex-wrap items-center gap-2">
               <input
                 type="file"
@@ -616,10 +615,17 @@
           return;
         }
 
-        items.forEach((producto) => {
+        const nowTs = Date.now();
+        items.forEach((producto, i) => {
           const cleanName = String(producto || '').trim();
           if (cleanName.length >= 2) {
-            state.fallas.push({ id: Date.now() + Math.random(), name: cleanName, qty: 1 });
+            state.fallas.push({
+              id: nowTs + i + Math.random(),
+              name: cleanName,
+              qty: 1,
+              origen: 'OCR-Foto',
+              updatedAt: nowTs
+            });
           }
         });
 
@@ -842,15 +848,31 @@
         const fileObj = gist.files && gist.files[GIST_FILENAME];
         if (fileObj && fileObj.content) {
           const remote = JSON.parse(fileObj.content);
-          if (forceMerge || (remote.updatedAt && remote.updatedAt > state.updatedAt)) {
+          const remoteHasFallas = Array.isArray(remote.fallas);
+          const shouldMerge = forceMerge || (remote.updatedAt && remote.updatedAt > state.updatedAt) || remoteHasFallas;
+
+          if (shouldMerge) {
             const mergedMap = new Map();
             state.snapshots.forEach(s => mergedMap.set(`${s.isoDate}_${s.fileName}`, s));
             (remote.snapshots || []).forEach(s => mergedMap.set(`${s.isoDate}_${s.fileName}`, s));
             state.snapshots = Array.from(mergedMap.values()).sort((a, b) => a.isoDate.localeCompare(b.isoDate));
 
-            if (remote.updatedAt >= state.updatedAt && Array.isArray(remote.fallas)) {
-              state.fallas = remote.fallas;
+            if (remoteHasFallas) {
+              const fallasMap = new Map();
+              (state.fallas || []).forEach(f => {
+                if (f && f.id != null) fallasMap.set(String(f.id), f);
+              });
+              (remote.fallas || []).forEach(f => {
+                if (f && f.id != null) {
+                  const prev = fallasMap.get(String(f.id));
+                  if (!prev || (f.updatedAt || 0) >= (prev.updatedAt || 0)) {
+                    fallasMap.set(String(f.id), f);
+                  }
+                }
+              });
+              state.fallas = Array.from(fallasMap.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
             }
+
             state.updatedAt = Math.max(state.updatedAt, remote.updatedAt || Date.now());
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
             syncDateSelectors(true);
@@ -1150,13 +1172,20 @@
           }
         });
 
+        const nowTs = Date.now();
         const lines = result.data.text.split('\n').map(l => l.trim()).filter(l => l.length > 2);
-        lines.forEach(line => {
+        lines.forEach((line, i) => {
           const qtyMatch = line.match(/(\d+)\s*$/);
           const qty = qtyMatch ? parseInt(qtyMatch[1], 10) : 1;
           const cleanName = line.replace(/^\d+[\.\-\)]\s*/, '').replace(/\s+\d+$/, '').trim();
           if (cleanName.length >= 3) {
-            state.fallas.push({ id: Date.now() + Math.random(), name: cleanName, qty });
+            state.fallas.push({
+              id: nowTs + i + Math.random(),
+              name: cleanName,
+              qty,
+              origen: 'OCR-Tesseract',
+              updatedAt: nowTs
+            });
           }
         });
 
@@ -1177,14 +1206,21 @@
       const qty = parseInt(qtyEl.value, 10) || 1;
       if (!name) return;
 
-      state.fallas.push({ id: Date.now() + Math.random(), name, qty });
+      const nowTs = Date.now();
+      state.fallas.push({
+        id: nowTs + Math.random(),
+        name,
+        qty,
+        origen: 'Manual',
+        updatedAt: nowTs
+      });
       nameEl.value = '';
       renderAll();
       await saveStateAndSync();
     }
 
     async function removeFalla(id) {
-      state.fallas = state.fallas.filter(f => f.id !== id);
+      state.fallas = state.fallas.filter(f => String(f.id) !== String(id));
       renderAll();
       await saveStateAndSync();
     }
@@ -1882,9 +1918,20 @@
           else if (f.status === 'en_stock') badge = `<span class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">Hay ${f.match.stock} en PDF</span>`;
           else badge = '<span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">No hallado en PDF</span>';
 
+          const metaLine = [f.vendedor, f.urgencia, f.presentacion, f.nota].filter(Boolean).join(' · ');
+          const urgCls = f.urgencia === 'Alta'
+            ? 'bg-rose-100 text-rose-700'
+            : (f.urgencia === 'Media' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600');
+
           return `
             <tr class="hover:bg-slate-50">
-              <td class="py-2.5 px-3 font-medium text-slate-800">${f.name}</td>
+              <td class="py-2.5 px-3 font-medium text-slate-800">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span>${f.name}</span>
+                  ${f.urgencia ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${urgCls}">${f.urgencia}</span>` : ''}
+                </div>
+                ${metaLine ? `<div class="text-[11px] text-slate-500 mt-0.5">${metaLine}</div>` : ''}
+              </td>
               <td class="py-2.5 px-3 text-center font-semibold">${f.qty}</td>
               <td class="py-2.5 px-3">
                 ${badge}
@@ -1892,7 +1939,7 @@
               </td>
               <td class="py-2.5 px-3 text-right font-mono text-xs">${f.match ? f.match.stock : '—'}</td>
               <td class="py-2.5 px-3 text-right">
-                <button onclick="removeFalla(${f.id})" class="text-xs text-rose-500 hover:underline">Quitar</button>
+                <button onclick="removeFalla('${f.id}')" class="text-xs text-rose-500 hover:underline">Quitar</button>
               </td>
             </tr>`;
         }).join('')
