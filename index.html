@@ -141,7 +141,7 @@
             <span class="w-2 h-2 rounded-full bg-[#165B33]"></span>
             <span class="text-xs font-semibold text-[#141E1B]">PDFs de Inventario (StarSys)</span>
           </div>
-          <p class="text-xs text-stone-500 mt-1 truncate">Sube uno o varios cortes para calcular rotación y demanda real.</p>
+          <p class="text-xs text-stone-500 mt-1 truncate">Sube uno o varios cortes para calcular rotación, demanda real y limpiar fallas repuestas.</p>
         </div>
         <span id="badgeHistorial" class="text-xs font-semibold text-[#165B33] bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full shrink-0">0 cortes</span>
         <input type="file" accept="application/pdf" multiple class="hidden" onchange="handleMultiplePdfUpload(event)" />
@@ -1097,17 +1097,79 @@
       };
     }
 
+    function getItemStockFromSnapshot(snap, queryName) {
+      if (!snap || !Array.isArray(snap.items)) return null;
+      const match = findMatchInSnapshot(snap.items, queryName);
+      return match ? Number(match.stock) || 0 : null;
+    }
+
+    function reconcileFallasWithSnapshots(referenceSnaps = []) {
+      const ordered = [...state.snapshots].sort((a, b) => a.isoDate.localeCompare(b.isoDate));
+      if (ordered.length < 1 || !Array.isArray(state.fallas) || !state.fallas.length) {
+        return [];
+      }
+
+      const latestSnap = ordered[ordered.length - 1];
+      const prevSnap = ordered.length >= 2 ? ordered[ordered.length - 2] : null;
+      const newestRefDate = referenceSnaps.length
+        ? [...referenceSnaps].sort((a, b) => a.isoDate.localeCompare(b.isoDate)).slice(-1)[0].isoDate
+        : latestSnap.isoDate;
+
+      const removed = [];
+      const remaining = [];
+
+      for (const falla of state.fallas) {
+        const fallaDate = (falla.fecha || '').slice(0, 10);
+        if (fallaDate && newestRefDate < fallaDate) {
+          remaining.push(falla);
+          continue;
+        }
+
+        const newStock = getItemStockFromSnapshot(latestSnap, falla.name);
+        if (newStock === null) {
+          remaining.push(falla);
+          continue;
+        }
+
+        const baselineSnap =
+          [...ordered]
+            .reverse()
+            .find(s => s.id !== latestSnap.id && (!fallaDate || s.isoDate <= fallaDate)) || prevSnap;
+
+        const prevStock = baselineSnap ? getItemStockFromSnapshot(baselineSnap, falla.name) : 0;
+        const wasReplenished =
+          newStock > 0 && (prevStock === null ? true : newStock > prevStock);
+
+        if (wasReplenished) {
+          removed.push({ ...falla, prevStock: prevStock ?? 0, newStock });
+        } else {
+          remaining.push(falla);
+        }
+      }
+
+      if (removed.length > 0) {
+        const removedIds = removed.map(f => String(f.id));
+        registerFallasTombstones(removedIds);
+        state.fallas = remaining;
+        removedIds.forEach(id => selectedFallasIds.delete(id));
+      }
+
+      return removed;
+    }
+
     async function handleMultiplePdfUpload(event) {
       const files = Array.from(event.target.files || []);
       if (!files.length) return;
 
       let addedCount = 0;
+      const addedSnaps = [];
       for (const file of files) {
         try {
           const snap = await extractPdfData(file);
           if (snap.items.length > 0) {
             state.snapshots = state.snapshots.filter(s => !(s.fileName === snap.fileName && s.isoDate === snap.isoDate));
             state.snapshots.push(snap);
+            addedSnaps.push(snap);
             addedCount++;
           }
         } catch (err) {
@@ -1123,9 +1185,17 @@
         return;
       }
 
+      const autoRemoved = reconcileFallasWithSnapshots(addedSnaps);
       syncDateSelectors(true);
       renderAll();
       await saveStateAndSync();
+
+      if (autoRemoved.length > 0) {
+        const names = autoRemoved.slice(0, 4).map(f => `${f.name} (${f.prevStock}→${f.newStock})`).join(', ');
+        setEstadoFallas(
+          `Reposición detectada: se borraron ${autoRemoved.length} falla(s) automáticamente (${names}${autoRemoved.length > 4 ? '...' : ''}).`
+        );
+      }
     }
 
     async function deleteSnapshot(id) {
@@ -2912,4 +2982,3 @@
 
 </body>
 </html>
-
